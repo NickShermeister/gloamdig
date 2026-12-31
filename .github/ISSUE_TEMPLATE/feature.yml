@@ -1,0 +1,33 @@
+name: Suggest a feature
+description: An idea for something new, or a change to something already in the game
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+      description: What would happen in the game, and what would the player do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it make better?
+      description: A moment when you wanted this, or something that felt off, helps a lot.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which edition is it for?
+      options:
+        - Not sure
+        - Base game
+        - Fault Lines
+        - Both
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it yourself?
+      description: Either answer is fine.
+      options:
+        - No, just sharing the idea
+        - Yes, I'd like to try

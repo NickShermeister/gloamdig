@@ -28,6 +28,7 @@ The owner loves the old Flash-era digging games, and that genre is the inspirati
 | `boss.js` | The Tectarch |
 | `expansion.js` | Everything exclusive to Fault Lines |
 | `index.html` | Page structure and interface styles |
+| `CONTRIBUTING.md`, `.github/` | How players suggest features or send changes. The title screen links to the form. |
 | `tools/` | Test tools (below). The game doesn't use them. |
 
 Scripts load in this order: config, art, boss, life, expansion, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.

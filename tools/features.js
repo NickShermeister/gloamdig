@@ -5,6 +5,7 @@ const path = require('path'), os = require('os'), ROOT = path.join(__dirname, '.
 const U='file://'+ROOT+'index.html',ev=(f,a)=>p.evaluate(f,a),w=n=>p.waitForTimeout(n),shot=n=>p.screenshot({path:S+n+'.png'});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x)};
 const at=(x,y,o={})=>ev(([x,y,o])=>{game.p.dig=null;game.p.vx=game.p.vy=0;for(let j=-1;j<=(o.r||0);j++)for(let i=-(o.w||1);i<=(o.w||1);i++)game.setTile(x+i,y+j,j===0&&(i===0||o.open)?0:1);game.setTile(x,y+1,1);game.p.x=(x+.5)*48;game.p.y=(y+1)*48-17;game.hiss=[];game.life.list=[]},[x,y,o]);
 await p.goto(U);await w(300);await shot('d1');
+ok('suggest link opens the feature form',await ev(()=>{const a=document.querySelector('#title a');return a.target==='_blank'&&a.href.endsWith('/issues/new?template=feature.yml')})&&fs.existsSync(ROOT+'.github/ISSUE_TEMPLATE/feature.yml'));
 // BASE
 await p.click('[data-edition=base] .go');await w(900);
 ok('base world has ruins, treasures',await ev(()=>game.relics.length>3&&[...game.grid].filter(v=>v>=100&&v<200).length>=10),await ev(()=>[...game.grid].filter(v=>v>=100&&v<200).length));

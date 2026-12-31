@@ -40,3 +40,7 @@ Pick an edition on the title screen. Each keeps its own save.
 | `expansion.js` | Fault Lines |
 
 Edit, save, refresh. Press **M** in the game for live sliders. See `README.txt` for quick ideas.
+
+## Ideas and contributions
+
+[Suggest a feature](https://github.com/NickShermeister/gloamdig/issues/new?template=feature.yml), or see [CONTRIBUTING.md](CONTRIBUTING.md) to send a change yourself.
