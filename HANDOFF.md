@@ -70,11 +70,14 @@ cd tools
 npm install && npx playwright install chromium   # own computer only, first time
 node features.js                  # every feature and known edge case, about a minute
 node fuzz.js 3                    # random abuse; every line should end in "clean"
+node live.js                      # the published site; needs access to it
 node playthrough.js 2 base        # whole games by bot: careful, bold and casual
 node playthrough.js 2 full 40     # last number picks different worlds
 ```
 
 Run `features.js` after any change, `fuzz.js` after touching movement, saving or items, and a few playthroughs after touching balance. If you change behaviour on purpose, update the matching check.
+
+GitHub runs `features.js` and `fuzz.js` on every push and pull request, and `live.js` after each publish (`.github/workflows/`). They report problems but don't block a push to `main` from going live.
 
 `playthrough.js` and `fuzz.js` run a temporary copy and expose internals by replacing the last lines of `game.js` (`requestAnimationFrame(frame);` then `})();`). Keep that ending or they stop with "inject failed" or a missing `_x`.
 

@@ -18,7 +18,7 @@ For anything bigger than a small fix, suggest it first so you don't spend time o
    node features.js
    ```
 
-4. Open a pull request saying what changed and how to see it in the game.
+4. Open a pull request saying what changed and how to see it in the game. The same checks run there automatically.
 
 Nothing reaches the live game until the owner accepts it.
 

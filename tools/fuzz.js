@@ -45,5 +45,5 @@ for(let n=0;n<N;n++){
  if(n%500===0)await new Promise(q=>setTimeout(q));
 }
 if(window.first)note('first entry to rock',window.first);const out={};for(const k in bad)out[k]=[bad[k].length,bad[k][0],bad[k][1]];c.time=G.time|0;c.loose=G.loose.length;c.cores=G.cores.length;return{out,c}},[full,seed,9000]);
-console.log(full?'full':'base',seed,JSON.stringify(r.c),Object.keys(r.out).length?'\n  PROBLEMS '+JSON.stringify(r.out):'clean',e.length?'\n  ERR '+e.slice(0,3).join('\n'):'');await p.close()};
+console.log(full?'full':'base',seed,JSON.stringify(r.c),Object.keys(r.out).length?'\n  PROBLEMS '+JSON.stringify(r.out):'clean',e.length?'\n  ERR '+e.slice(0,3).join('\n'):'');if(Object.keys(r.out).length||e.length)process.exitCode=1;await p.close()};
 const jobs=[];const n=+process.argv[2]||3;for(let s=1;s<=n;s++)jobs.push([false,s*7],[true,s*7]);const w=async()=>{for(let j;(j=jobs.shift());)await run(...j)};await Promise.all([w(),w(),w()]);await b.close()})()
