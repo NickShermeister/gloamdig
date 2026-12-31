@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const cv = $("view"), g = cv.getContext("2d");
   const dark = A.canvas(1, 1), dg = dark.getContext("2d");
-  const SLOTS = { base: "gloamdig-save-2", full: "gloamdig-save-full" }, slot = () => SLOTS[game.full ? "full" : "base"];
+  const SLOTS = { base: "gloamdig-save-2", full: "gloamdig-save-full" }, RUN = "gloamdig-run", slot = () => game.run ? RUN : SLOTS[game.full ? "full" : "base"];
 
   // tile codes
   const EMPTY = 0, SOIL = 1, BOULDER = 2, BRINE = 3, GAS = 4, FOUND = 5, CAVE = 6, RUIN = 7, WALL = 8, ORE = 10, TREASURE = 100, CORE = 200;
@@ -26,7 +26,7 @@
   const blank = () => ({
     coins: C.start.coins, up: Object.fromEntries(Object.keys(C.upgrades).map(k => [k, 0])), items: { ...C.start.items }, cargo: [], cores: [], order: null,
     deepest: 0, rung: false, fuel: 0, hull: 0, pad: null, bossDead: false, loose: [], wrecks: [], relics: [], found: [], built: [], paidIn: {}, ledges: [], finds: 0, decorated: false,
-    props: [], stock: {}, alloys: {}, gear: [], board: [], boardAt: 0, job: null, jobs: 0, slain: [], clock: 0, fauna: { list: [], woken: [] }
+    props: [], stock: {}, alloys: {}, gear: [], board: [], boardAt: 0, job: null, jobs: 0, slain: [], clock: 0, fauna: { list: [], woken: [] }, run: null
   });
   const game = window.game = {
     full: false, over: false, lampOff: false, ...blank(),
@@ -84,7 +84,8 @@
   /* Ruins and rare finds. Older saves get them only below `from`, in ground nobody has seen. */
   function decorate(m, from = 0) {
     const R = Math.random, w = W.width, last = boss.top - 12; game.relics = []; game.decorated = true;
-    const Q = C.ruins, span = ([a, b]) => a + Math.floor(R() * (b - a + 1)), gadgets = C.relics.map(r => r.id).filter(id => !knows(id)).sort(() => R() - .5);
+    const Q = C.ruins, span = ([a, b]) => a + Math.floor(R() * (b - a + 1)), gadgets = C.relics.map(r => r.id).filter(id => !knows(id));
+    for (let i = gadgets.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [gadgets[i], gadgets[j]] = [gadgets[j], gadgets[i]]; } // a shuffle every browser does the same way
     for (let row = Math.max(Q.from, from); row < last; row++) {
       if (R() >= Q.chance || W.coreRows.some((_, i) => Math.abs(coreRow(i) - row) < 14)) continue;
       const iw = span(Q.width), ih = span(Q.height), x0 = 1 + Math.floor(R() * (w - iw - 1));
@@ -102,9 +103,9 @@
   }
   function paveTown(m) { TOWN.forEach(b => { for (let x = -1; x <= 1; x++) m[Math.floor(b.x) + x] = FOUND; }); return m; }
   function setEdition(full) { game.full = !!full; TOWN = ALL_TOWN.filter(b => full || !b.expansion); }
-  function newGame(full = game.full) {
-    setEdition(full); Object.assign(game, blank(), { over: false, lampOff: false, chill: 0, parts: [], floats: [] }); life.forget(); boss.reset(); ex.reset();
-    game.grid = generate(); decorate(game.grid);
+  function newGame(full = game.full, attempt = null) {
+    setEdition(full); Object.assign(game, blank(), { run: attempt, over: false, lampOff: false, chill: 0, parts: [], floats: [] }); life.forget(); boss.reset(); ex.reset();
+    run.seeded("world", () => { game.grid = generate(); decorate(game.grid); });
     if (game.full) game.items.prop = 6;
     game.fuel = game.stat("tank"); game.hull = game.stat("hull"); game.order = makeOrder();
     place(); play(); say(`Hold ↓ to drill. Sell ore at the Assay office. Press K on the surface to save, P for all the controls.${readSave(slot()) ? " Your old save is kept until you do." : ""}`);
@@ -201,11 +202,11 @@
     } catch (e) { return false; }
   }
   function readSave(key) { try { const s = JSON.parse(localStorage.getItem(key)); return s && s.grid ? s : null; } catch (e) { return null; } }
-  function load(full) {
-    setEdition(full); const s = readSave(slot()); if (!s) return newGame(full);
+  function load(full, key = SLOTS[full ? "full" : "base"]) {
+    game.run = null; setEdition(full); const s = readSave(key); if (!s) return newGame(full);
     try { restore(s); } catch (e) { // keep the damaged save aside rather than overwrite it
-      console.error("save could not be read", e); try { localStorage.setItem(slot() + "-damaged", localStorage.getItem(slot())); } catch (e2) { /* full */ }
-      newGame(full); say("That save was damaged, so a fresh world was dug. A copy was kept.");
+      console.error("save could not be read", e); try { localStorage.setItem(key + "-damaged", localStorage.getItem(key)); } catch (e2) { /* full */ }
+      if (key === RUN && s.run) run.start(s.run); else newGame(full); say("That save was damaged, so a fresh world was dug. A copy was kept.");
     }
   }
   function restore(s) {
@@ -339,7 +340,7 @@
   function maybeErupt(x, y) {
     const E = C.gas, q = (y - E.eruptFrom) / (W.depth - E.eruptFrom), below = game.tile(x, y + 1);
     if (q < 0 || game.time < eruptAt || boss.inside() || ex.fighting() || padFloor(x, y + 1) || !(below === SOIL || below === GAS)) return;
-    if (Math.random() > E.eruptChance[0] + (E.eruptChance[1] - E.eruptChance[0]) * q) return;
+    if ((game.run ? A.hash(x, y, 77) : Math.random()) > E.eruptChance[0] + (E.eruptChance[1] - E.eruptChance[0]) * q) return;
     eruptAt = game.time + E.eruptGap; game.setTile(x, y + 1, GAS); game.hiss.push({ x, y: y + 1, t: E.eruptWarning, geyser: true });
     game.shake = 7; tone(2600, E.eruptWarning, "sawtooth", .09, 5200); tone(60, E.eruptWarning, "sawtooth", .22, 95); float("ERUPTION", "#e4ffb8");
   }
@@ -399,7 +400,7 @@
     if (e.repeat) return;
     if (e.code === "KeyE" || e.code === "Enter") { const b = near(); if (b) { e.preventDefault(); shops[b.id](); } }
     if (e.code === "KeyK") saveGame();
-    if (e.code === "KeyM") workshop();
+    if (e.code === "KeyM") game.run ? say("The Workshop is off during a speedrun.") : workshop();
     if (e.code === "KeyX") eject();
     if (e.code === "KeyC") manifest();
     if (e.code === "KeyJ") journal();
@@ -553,7 +554,7 @@
     game.setTile(x, y, EMPTY);
     if (v >= CORE) {
       kind = "core"; game.cores.push(v - CORE); jingle(); burst(cx, cy, "#7fe3f0", 40, 220);
-      say(game.cores.length < W.coreRows.length ? `Beacon core recovered! ${game.cores.length} of ${W.coreRows.length} found.` : game.bossDead ? "That is the last core. Take them to the beacon mast." : "That is the last core. But something below is still jamming the signal."); save();
+      say(game.cores.length < W.coreRows.length ? `Beacon core recovered! ${game.cores.length} of ${W.coreRows.length} found.` : game.bossDead ? "That is the last core. Take them to the beacon mast." : "That is the last core. But something below is still jamming the signal.");
     } else if (v >= TREASURE) {
       const t = C.treasures[v - TREASURE]; kind = "treasure"; game.coins += t.value; game.finds++; jingle(); burst(cx, cy, "#ffd27a", 46, 260); ring(cx, cy, 110, "#ffd27a");
       float("+ " + money(t.value), "#ffd27a"); say(`${t.name}! Worth ${money(t.value)}, paid straight to your account.`);
@@ -590,7 +591,8 @@
   const spend = n => { if (game.coins < n) return false; game.coins -= n; tone(660, .1, "triangle", .2); tone(990, .16, "triangle", .2, 990, .08); return true; };
   const swatch = o => `<i class="sw" style="background:${o.color}"></i>`;
 
-  function makeOrder() {
+  const makeOrder = () => run.nth("order", rollOrder);
+  function rollOrder() {
     const reach = (game.deepest || 0) + 35, ok = C.ores.map((o, i) => i).filter(i => C.ores[i].peak <= reach);
     const pick = ok.slice(-3), ore = pick[Math.random() * pick.length | 0] || 0, qty = 3 + (Math.random() * 4 | 0);
     return { ore, qty, done: 0, bonus: Math.round(C.ores[ore].value * qty * 1.2) };
@@ -616,7 +618,7 @@
     },
     fuel() {
       const need = game.stat("tank") - game.fuel, cost = Math.ceil(need * C.fuel.price), can = Math.min(need, game.coins / C.fuel.price);
-      const half = game.stat("tank") / 2, broke = settings.aid && game.fuel + can < half; // never strand a player with no credits
+      const half = game.stat("tank") / 2, broke = settings.aid && !game.run && game.fuel + can < half; // never strand a player with no credits
       panel("Fuel depot", `<p>Refined on site, ${money(C.fuel.price)} a unit. You have ${money(game.coins)}.</p><p>Tank: ${Math.floor(game.fuel)} of ${game.stat("tank")}</p>`,
         [...(broke ? [["Emergency ration: half a tank, free", () => { game.fuel = half; closePanel(); }]] : []), [can >= need ? `Fill up for ${money(cost)}` : `Buy ${Math.floor(can)} for ${money(Math.floor(can) * C.fuel.price)}`, () => { if (can >= need) { if (!spend(Math.min(game.coins, cost))) return; game.fuel = game.stat("tank"); } else { const n = Math.floor(can); spend(n * C.fuel.price); game.fuel += n; } closePanel(); }, need < .5 || can < 1]]);
     },
@@ -647,7 +649,7 @@
       const its = items().map(([k, it]) => `<div class="card"><b>${it.label}</b><small>${it.blurb}. You have ${game.items[k] || 0}.</small><button data-k="i:${k}" ${game.coins < it.price ? "disabled" : ""}>Buy one<em>${money(it.price)}</em></button></div>`).join("");
       const plans = openPlans().map(r => `<div class="card"><b>${r.name}</b><small>${r.blurb}</small>${Object.entries(r.needs).map(([k, n]) => `<small>${swatch(C.ores[oreId(k)])}${C.ores[oreId(k)].name}: ${n - (owed(r).find(q => q[0] === k) || [0, 0])[1]} of ${n} in</small>`).join("")}<button data-k="p:${r.id}" ${owed(r).some(([k]) => carrying(k)) ? "" : "disabled"}>${owed(r).every(([k, n]) => carrying(k) >= n) ? "Build it" : "Put in what I have"}</button></div>`).join("");
       panel("Fabrication bay", `<p>You have ${money(game.coins)}.</p>${plans ? `<h3>Schematics</h3><div class="cards">${plans}</div><h3>Upgrades</h3>` : ""}<div class="cards">${ups}</div><h3>Equipment</h3><div class="cards four">${its}</div>`,
-        [...(settings.aid && game.hull + game.coins / C.repairPrice < half ? [["Emergency weld: half hull, free", () => { game.hull = half; shops.fab(); }]] : []), [fix > 0 ? `Repair hull for ${money(Math.min(fix, game.coins))}` : "Hull intact", () => { const pay = Math.min(fix, game.coins); if (spend(pay)) game.hull = pay === fix ? game.stat("hull") : game.hull + pay / C.repairPrice; shops.fab(); }, fix <= 0 || game.coins < 1]]);
+        [...(settings.aid && !game.run && game.hull + game.coins / C.repairPrice < half ? [["Emergency weld: half hull, free", () => { game.hull = half; shops.fab(); }]] : []), [fix > 0 ? `Repair hull for ${money(Math.min(fix, game.coins))}` : "Hull intact", () => { const pay = Math.min(fix, game.coins); if (spend(pay)) game.hull = pay === fix ? game.stat("hull") : game.hull + pay / C.repairPrice; shops.fab(); }, fix <= 0 || game.coins < 1]]);
       bind(id => {
         const [t, k] = id.split(":");
         if (t === "p") payIn(C.relics.find(r => r.id === k));
@@ -671,7 +673,7 @@
   function armed(text, sure, fn) { let a = false; return [text, e => { if (a) return fn(); a = true; e.target.textContent = sure; }]; }
   function pause() {
     const up = game.p.y < 0, leave = () => { leaving = true; location.reload(); };
-    panel("Paused", $("help").innerHTML + aidSwitch(), [[up ? "Save game" : "Save on the surface", () => { closePanel(); saveGame(); }, !up], ["Journal", journal], ["Workshop", workshop], unsaved() ? armed("Title screen", "Lose unsaved progress?", leave) : ["Title screen", leave], armed("New game", "Leave this world?", () => newGame())]);
+    panel("Paused", run.summary() + $("help").innerHTML + (game.run ? "" : aidSwitch()), [[up ? "Save game" : "Save on the surface", () => { closePanel(); saveGame(); }, !up], ["Journal", journal], ...(game.run ? [] : [["Workshop", workshop]]), unsaved() ? armed("Title screen", "Lose unsaved progress?", leave) : ["Title screen", leave], ...(game.run ? run.buttons() : [armed("New game", "Leave this world?", () => newGame())])]);
     bindAid($("pbody"));
   }
   /* Live tuning */
@@ -686,7 +688,8 @@
   }
 
   const boss = game.boss = window.makeBoss(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle });
-  const ex = game.ex = window.makeExpansion(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow });
+  const ex = game.ex = window.makeExpansion(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, nth: (...a) => run.nth(...a) });
+  const run = window.makeSpeedrun(game, { panel, armed, newGame, say });
   const life = game.life = window.makeLife(game, { keys, hurt, burst, tone, say, float, solid, hollow, has, lampReach, busy: () => boss.inside() || ex.fighting(), offLimits: (x, y) => y >= boss.top || game.full && ex.rooms.some(r => y >= r.y0 && y <= r.y1 && x >= r.x0 && x <= r.x1) });
 
   /* ---------- drawing ---------- */
@@ -796,7 +799,7 @@
     if (game.chill > 0) $("heatn").textContent = `Patch ${Math.ceil(game.chill)}s`;
     const foe = boss.fighting() ? { name: "The Tectarch", share: boss.hp / C.boss.health } : ex.bar();
     $("boss").hidden = !foe; if (foe) { $("bossname").textContent = foe.name; $("bosshp").style.transform = `scaleX(${foe.share})`; }
-    $("coins").textContent = money(game.coins);
+    $("coins").textContent = money(game.coins); run.hud();
     const p = game.p, row = Math.floor((p.y + HH) / T), si = A.stratumAt(0, Math.max(0, row));
     $("depth").textContent = row <= 0 ? "Surface" : row * W.metresPerTile + " m"; $("layer").textContent = row <= 0 ? "Colony Gloam" : C.strata[si].name + (game.lampOff ? ", lamp off" : "");
     $("cores").innerHTML = W.coreRows.map((_, i) => `<i class="${game.cores.includes(i) ? "on" : ""}"></i>`).join("");
@@ -836,6 +839,7 @@
     if (game.state === "play") {
       acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; if (game.state === "play") step(1 / 120); }
     } else game.time += dt;
+    run.tick();
     music();
     if (ac) { drillGain.gain.setTargetAtTime(game.state === "play" && game.p.dig ? .5 : 0, ac.currentTime, .03); ventGain.gain.setTargetAtTime(game.state === "play" && game.venting ? .22 : 0, ac.currentTime, .04); wingGain.gain.setTargetAtTime(game.state === "play" && game.p.flying ? .16 : 0, ac.currentTime, .05); }
     draw(dt); if (game.state === "play") fuelGauge(); if ((hudT += dt) > .08 && game.state !== "title") { hudT = 0; hud(); }
@@ -850,6 +854,7 @@
     card.querySelector(".progress").textContent = s ? `${(s.deepest || 0) * W.metresPerTile} m deep, ${(s.cores || []).length} of ${W.coreRows.length} cores, ${money(s.coins || 0)}` : "";
     let sure = false; fresh.onclick = () => { if (sure) return newGame(full); sure = true; fresh.textContent = "Start over?"; };
   });
+  { const s = readSave(RUN); run.title(s && s.run ? s : null, () => load(s.run.full, RUN)); }
   document.querySelector(".go").focus();
   requestAnimationFrame(frame);
 })();

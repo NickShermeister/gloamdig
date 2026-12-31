@@ -21,7 +21,7 @@ The owner loves the old Flash-era digging games, and that genre is the inspirati
 
 The [README](README.md#modding) lists what each file holds. Look in `config.js` first. `CONTRIBUTING.md` and `.github/` cover how players suggest features or send changes.
 
-Scripts load in this order: config, art, boss, life, expansion, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
+Scripts load in this order: config, art, boss, life, expansion, speedrun, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
 
 ## Things worth knowing
 
@@ -32,6 +32,7 @@ Scripts load in this order: config, art, boss, life, expansion, game. They are c
 - **Saves**: `blank()` in `game.js` lists every saved field and its default. Add a field there and old saves pick it up. Keys are `gloamdig-save-2` (base) and `gloamdig-save-full`. People have saves in progress, so never rename the keys or break loading. Add ores at the **end** of the list, because saves store their index.
 - Most `config.js` number changes apply to existing saves. World generation changes need a New game unless `restore()` patches old worlds, as it does for boulders above 100 m.
 - `save()` writes from anywhere and is what the tests use. Players go through `saveGame()`, which only works on the surface.
+- **Speedruns** (`game.run`, saved under `gloamdig-run`): `run.seeded()` swaps `Math.random` for dice based on the world code while the world is built, and `run.nth()` does it for contracts. Anything new that shapes the world or its rewards must go through one of them. Changing world generation changes every world code's map, and the version code on results shows that.
 - The floor under a teleport pad is protected, except when it holds something worth digging. Without that exception a pad could lock in a beacon core.
 
 ## What the owner has decided
@@ -51,6 +52,7 @@ Don't undo these without asking.
 - **Gas** can erupt under you with about half a second of warning.
 - **Movement** has some glide after letting go. **Rock layers** fade gradually.
 - **Saving is manual, on the surface only** (K or the pause menu). He had auto-saving removed. So refreshing returns you to your last save, which also undoes a death since then. Leaving with unsaved progress gives a warning.
+- **Speedruns** don't change the game speed; he decided against speed options. Times are self-reported.
 - **Music** is a work-crew beat. The first, ambient version was "so chill" and got replaced.
 
 ## Open questions

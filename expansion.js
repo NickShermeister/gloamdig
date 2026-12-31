@@ -3,7 +3,7 @@
    Numbers are in config.js under `expansion`. */
 window.makeExpansion = (game, api) => {
   const C = window.CONFIG, X = C.expansion, W = C.world, A = window.ART, T = A.T;
-  const { keys, hurt, burst, tone, boom, say, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, addHeat } = api;
+  const { keys, hurt, burst, tone, boom, say, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, addHeat, nth } = api;
   const EMPTY = 0, SOIL = 1, BOULDER = 2, FOUND = 5, CAVE = 6, ORE = 10, TREASURE = 100;
   const ex = { falling: [], foe: null };
   const under = () => game.p.y >= 0, ptile = () => [Math.floor(game.p.x / T), Math.floor(game.p.y / T)];
@@ -86,7 +86,7 @@ window.makeExpansion = (game, api) => {
   ex.boardHtml = () => {
     if (!game.full) return ""; const j = game.job;
     if (j) { const n = j.kind === "ore" ? Math.min(j.qty - j.given, game.cargo.filter(i => i === j.ore).length) : j.got ? 1 : 0; return `<h3>Timed contract</h3><div class="card"><b>${ex.jobLine()}</b><small>Pays ${money(j.reward)} plus your ${money(j.paid)} deposit back.</small><button data-k="give" ${n ? "" : "disabled"}>${j.kind === "ore" ? `Hand over ${n}` : "Hand over the crate"}</button></div>`; }
-    if (!game.board.length || game.clock > game.boardAt) { game.board = [offer("ore"), offer("crate"), offer(Math.random() < .5 ? "ore" : "crate")]; game.boardAt = game.clock + X.contracts.refresh; }
+    if (!game.board.length || game.clock > game.boardAt) { game.board = nth("board", () => [offer("ore"), offer("crate"), offer(Math.random() < .5 ? "ore" : "crate")]); game.boardAt = game.clock + X.contracts.refresh; }
     return `<h3>Timed contracts</h3><p>The clock runs only while you're flying. Miss it and you lose the deposit.</p><div class="cards">${game.board.map((b, i) => `<div class="card"><b>${describe(b)}</b><small>Pays ${money(b.reward)}. Time limit ${mmss(b.left)}.</small><button data-k="take:${i}" ${game.coins < deposit(b) ? "disabled" : ""}>Accept<em>deposit ${money(deposit(b))}</em></button></div>`).join("")}</div>`;
   };
   ex.boardBind = reopen => bind(id => {

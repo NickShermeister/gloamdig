@@ -14,6 +14,14 @@ Pick an edition on the title screen. Each keeps its own save.
 - **Base game**: fuel pressure, cargo choices, living caves, random ruins with schematics to build, and a boss at the bottom.
 - **Fault Lines**: everything above, plus cave-ins, refining and crafting, timed contracts and two core guardians.
 
+## Speedruns
+
+Open **Speedrun** on the title screen and pick a goal: first core, 500 m, or send the signal. A world code always gives the same map, ruins and contracts, so times can be compared. `GLOAM` is the standard world.
+
+- The clock is real time. It keeps going in menus, after a reload and while you're away.
+- The Workshop and Emergency aid are off.
+- When you finish, **Copy result** gives you your time, splits and a link to the same run. Only compare times with the same version code, because it changes when the map or the numbers in `config.js` do.
+
 ## Controls
 
 | Key | Action |
@@ -41,6 +49,7 @@ Edit a file in any text editor, save, refresh. If you changed how the world is l
 | `life.js` | Cave creatures |
 | `boss.js` | The final boss |
 | `expansion.js` | Fault Lines |
+| `speedrun.js` | Speedrun clock, world codes, results |
 | `index.html` | Page layout and interface styles |
 | `tools/` | Test tools. The game doesn't use them. |
 

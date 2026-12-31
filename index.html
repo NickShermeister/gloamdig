@@ -45,6 +45,8 @@ kbd{font:700 13px "Trebuchet MS",sans-serif;background:var(--cream);color:var(--
 #title>div{max-width:640px}
 .editions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.editions section{background:#18243a;border-radius:14px;padding:16px;display:flex;flex-direction:column}.editions h2{font-size:22px}.editions p{font-size:15px;margin-bottom:6px}.editions .progress{color:var(--mint);min-height:22px}.editions .row{margin-top:auto}
 #title a{color:var(--lamp)}#title a:hover{color:var(--cream)}#title a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#runs .row{margin-bottom:16px}.runform{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}.runform label{font-size:14px}.runform select,.runform input{display:block;width:100%;margin-top:4px;font:16px "Trebuchet MS",sans-serif;color:var(--cream);background:#243350;border:1px solid #435679;border-radius:8px;padding:9px 10px}#runcode{text-transform:uppercase}select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#runtime{border-bottom:1px solid #34466a;padding-bottom:6px;margin-bottom:6px}#runclock{font-size:22px;color:var(--mint)}#runsplit{font-size:14px;opacity:.85}.runtotal{font-size:44px;font-weight:700;line-height:1.1;color:var(--mint);font-variant-numeric:tabular-nums}
 summary{cursor:pointer;font-weight:700;margin:12px 0}details .keys{font-size:15px}
 h1{font-size:clamp(52px,9vw,92px);line-height:1;margin:0 0 12px;letter-spacing:-.03em;color:var(--lamp)}
 h2{margin:0 0 10px;font-size:26px;line-height:1.2;color:var(--lamp)}h3{margin:20px 0 8px;font-size:18px}
@@ -82,7 +84,7 @@ textarea{width:100%;background:#070c17;color:var(--mint);border:0;border-radius:
     <div class="bar"><span>Air</span><div><i id="air" style="background:#dfe7f2"></i></div><span id="airn"></span></div>
     <div class="bar"><span>Heat</span><div><i id="heat" style="background:#ff5a34"></i></div><span id="heatn"></span></div>
   </div>
-  <div id="purse" class="box"><div id="coins"></div><div id="depth"></div><div id="layer"></div><div id="home"></div><div id="cores"></div></div>
+  <div id="purse" class="box"><div id="runtime" hidden><b id="runclock"></b><div id="runsplit"></div></div><div id="coins"></div><div id="depth"></div><div id="layer"></div><div id="home"></div><div id="cores"></div></div>
   <div id="hum"></div><div id="boss" hidden><b id="bossname"></b><div><i id="bosshp"></i></div></div><div id="alarm" class="s0" role="alert"></div><div id="prompt" hidden></div><div id="items"></div>
 </div>
 <div id="toast" role="status"></div>
@@ -93,6 +95,12 @@ textarea{width:100%;background:#070c17;color:var(--mint);border:0;border-radius:
     <section data-edition="base"><h2>Base game</h2><p>Mine, upgrade, explore the living caves and ruins, and wake what's at the bottom.</p><p class="progress"></p><div class="row"><button class="go">Start mining</button><button class="fresh" hidden>New game</button></div></section>
     <section data-edition="full"><h2>Fault Lines</h2><p>The expansion: everything in the base game, plus cave-ins, refining and crafting, timed contracts and two core guardians.</p><p class="progress"></p><div class="row"><button class="go">Start mining</button><button class="fresh" hidden>New game</button></div></section>
   </div>
+  <details id="runs"><summary>Speedrun</summary>
+    <p>Race the clock on a world everyone can share. Runs have their own save, and the clock never stops.</p>
+    <div class="runform"><label>Goal<select id="rungoal"></select></label><label>Edition<select id="runed"><option value="base">Base game</option><option value="full">Fault Lines</option></select></label><label>World code<input id="runcode" maxlength="12" autocomplete="off" spellcheck="false"></label></div>
+    <p id="runbest"></p>
+    <div class="row"><button id="rungo">Start run</button><button id="runresume" hidden></button><button id="runrandom" class="fresh">Random world</button></div>
+  </details>
   <div id="taid"></div>
   <details><summary>Controls</summary><div id="thelp"></div></details>
   <p><a href="https://github.com/NickShermeister/gloamdig/issues/new?template=feature.yml" target="_blank" rel="noopener">Suggest a feature</a></p>
@@ -104,6 +112,7 @@ textarea{width:100%;background:#070c17;color:var(--mint);border:0;border-radius:
 <script src="boss.js"></script>
 <script src="life.js"></script>
 <script src="expansion.js"></script>
+<script src="speedrun.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
