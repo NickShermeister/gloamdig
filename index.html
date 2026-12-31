@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gloamdig</title>
+<style>
+:root{--ink:#0b1322;--plum:#18243a;--cream:#e9eef5;--lamp:#7fe3f0;--coral:#ff8a5c;--mint:#ffd27a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.45 "Trebuchet MS","Segoe UI",sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+#hud>div{position:absolute}
+.box{background:rgba(11,19,34,.82);border-radius:12px;padding:12px 14px}
+#bars{left:16px;top:16px;width:250px;display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:44px 1fr 70px;gap:8px;align-items:center;font-size:14px}
+.bar>div{height:11px;border-radius:6px;background:#070c17;overflow:hidden}
+.bar>div>i{display:block;height:100%;transform-origin:left;transition:transform .15s}
+.bar span:last-child{text-align:right}
+.low{animation:low .7s infinite alternate}@keyframes low{to{background:#a32f3b}}
+#purse{right:16px;top:16px;text-align:right;min-width:170px}
+#coins{font-size:24px;font-weight:700;color:var(--lamp);line-height:1.2}#depth{font-size:18px;font-weight:700}#layer{font-size:14px;opacity:.85}
+#home{font-size:14px;min-height:20px}#home.bad{color:#ff8d7a;font-weight:700}
+.gauge{position:relative}.gauge u{position:absolute;top:0;width:3px;height:100%;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #070c17}
+.switch{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:4px 0}.switch input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--lamp);flex:none}.switch b{display:block}
+.cargo button{font-size:14px;padding:6px 10px}
+#cores{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+#cores i{width:6px;height:18px;border-radius:3px;background:#435679}#cores i.on{background:var(--lamp)}
+#hum{left:0;right:0;top:20px;text-align:center;font-weight:700;color:var(--lamp);text-shadow:0 2px 6px #000;white-space:pre-line;line-height:1.5}
+#boss{left:50%;top:20px;transform:translateX(-50%);width:min(420px,34vw);text-align:center}#boss>div{height:14px;background:#070c17;border-radius:7px;overflow:hidden;margin-top:4px}#bosshp{display:block;height:100%;background:#ff7fb4;transform-origin:left;transition:transform .15s}
+.gauge::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--notch,10%) - 2px),#070c17 calc(var(--notch,10%) - 2px) var(--notch,10%))}
+.bleed::after{display:none}.bleed>i{transition:none!important;background:#ff4a4a!important}
+.tick{color:#ff8d7a;font-weight:700}
+#alarm{left:0;right:0;top:27%;text-align:center;font-weight:700;letter-spacing:.02em;text-shadow:0 3px 14px #000}
+#alarm.s0{display:none}#alarm.s1{font-size:24px;color:var(--mint)}#alarm.s2{font-size:38px;color:#ff8d7a;animation:throb .75s infinite alternate ease-in-out}#alarm.s3{font-size:clamp(52px,9vw,104px);line-height:1;color:#ff4a4a;animation:throb .39s infinite alternate ease-in-out}
+@keyframes throb{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.04)}}
+#items{left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap;font-size:13px}
+#items span{background:rgba(11,19,34,.82);border-radius:9px;padding:6px 7px}#items kbd{padding:1px 5px;margin-right:4px}#items .none{opacity:.5}
+kbd{font:700 13px "Trebuchet MS",sans-serif;background:var(--cream);color:var(--plum);border-radius:4px;padding:1px 6px;margin-right:6px}
+#prompt{left:50%;bottom:72px;transform:translateX(-50%);background:var(--cream);color:var(--plum);font-weight:700;border-radius:9px;padding:8px 16px}
+#toast{position:fixed;left:50%;top:128px;transform:translate(-50%,-12px);max-width:min(520px,90vw);text-align:center;background:var(--plum);padding:10px 18px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#title,#panel{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px}
+#title{place-items:center start;padding-left:max(24px,7vw);background:linear-gradient(90deg,#0b1322 min(620px,62vw),rgba(11,19,34,.2) 78vw,transparent)}
+#title>div{max-width:640px}
+.editions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.editions section{background:#18243a;border-radius:14px;padding:16px;display:flex;flex-direction:column}.editions h2{font-size:22px}.editions p{font-size:15px;margin-bottom:6px}.editions .progress{color:var(--mint);min-height:22px}.editions .row{margin-top:auto}
+summary{cursor:pointer;font-weight:700;margin:12px 0}details .keys{font-size:15px}
+h1{font-size:clamp(52px,9vw,92px);line-height:1;margin:0 0 12px;letter-spacing:-.03em;color:var(--lamp)}
+h2{margin:0 0 10px;font-size:26px;line-height:1.2;color:var(--lamp)}h3{margin:20px 0 8px;font-size:18px}
+p{margin:0 0 12px}
+#panel{background:rgba(5,9,18,.62)}
+#panel>div{background:var(--plum);border-radius:18px;padding:24px;width:min(980px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+#pbody{overflow:auto;min-height:0}#pfoot,.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:700 16px "Trebuchet MS",sans-serif;color:var(--plum);background:var(--lamp);border:0;border-radius:10px;padding:11px 18px;cursor:pointer}
+button:hover:not(:disabled){background:var(--cream)}button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button:disabled{background:#34466a;color:#a9b8cc;cursor:default}
+#pfoot button:last-child:not(:first-child),.fresh{background:#34466a;color:var(--cream)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px}.cards.four{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.card{background:#243350;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.card small{font-size:14px;opacity:.9}
+.card button{margin-top:auto;font-size:14px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px;text-align:left}.card em{font-style:normal}
+.pips{display:flex;gap:4px}.pips i{flex:1;height:5px;border-radius:3px;background:#435679}.pips .on{background:var(--mint)}
+table{width:100%;border-collapse:collapse;margin-bottom:14px;font-variant-numeric:tabular-nums}td{padding:6px 0;border-bottom:1px solid #34466a}td:last-child{text-align:right}.sum td{font-weight:700;border:0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px}
+.note{background:#243350;border-radius:10px;padding:10px 12px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px}.keys dt,.keys dd{margin:0}.keys dt{font-weight:700;color:var(--mint)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:8px 24px;margin-bottom:14px}.sliders label{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:15px}
+input[type=range]{accent-color:var(--lamp);width:100%}output{text-align:right}
+textarea{width:100%;background:#070c17;color:var(--mint);border:0;border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+@media(max-width:1200px){#items{font-size:0}#items kbd,#items b{font-size:14px}}
+@media(max-width:760px){.editions{grid-template-columns:1fr}#title{place-items:start}#bars{width:200px}#hum{top:150px}}
+@media(prefers-reduced-motion:reduce){.low,#alarm.s2,#alarm.s3{animation:none}.low{background:#a32f3b}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="bars" class="box">
+    <div class="bar"><span>Fuel</span><div class="gauge"><i id="fuel" style="background:var(--lamp)"></i><u id="homefuel" hidden></u></div><span id="fueln"></span></div>
+    <div class="bar"><span>Hull</span><div><i id="hull" style="background:var(--coral)"></i></div><span id="hulln"></span></div>
+    <div class="bar"><span>Cargo</span><div><i id="cargo" style="background:var(--mint)"></i></div><span id="cargon"></span></div>
+    <div class="bar"><span>Air</span><div><i id="air" style="background:#dfe7f2"></i></div><span id="airn"></span></div>
+    <div class="bar"><span>Heat</span><div><i id="heat" style="background:#ff5a34"></i></div><span id="heatn"></span></div>
+  </div>
+  <div id="purse" class="box"><div id="coins"></div><div id="depth"></div><div id="layer"></div><div id="home"></div><div id="cores"></div></div>
+  <div id="hum"></div><div id="boss" hidden><b id="bossname"></b><div><i id="bosshp"></i></div></div><div id="alarm" class="s0" role="alert"></div><div id="prompt" hidden></div><div id="items"></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="title"><div>
+  <h1>Gloamdig</h1>
+  <p>Planet Gloam never sees full daylight. Your mining colony is cut off, and the beacon cores that could call for help are buried in the crust. Drill, sell, upgrade, go deeper.</p>
+  <div class="editions">
+    <section data-edition="base"><h2>Base game</h2><p>Mine, upgrade, explore the living caves and ruins, and wake what's at the bottom.</p><p class="progress"></p><div class="row"><button class="go">Start mining</button><button class="fresh" hidden>New game</button></div></section>
+    <section data-edition="full"><h2>Fault Lines</h2><p>The expansion: everything in the base game, plus cave-ins, refining and crafting, timed contracts and two core guardians.</p><p class="progress"></p><div class="row"><button class="go">Start mining</button><button class="fresh" hidden>New game</button></div></section>
+  </div>
+  <div id="taid"></div>
+  <details><summary>Controls</summary><div id="thelp"></div></details>
+</div></div>
+<div id="panel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ptitle"><h2 id="ptitle"></h2><div id="pbody"></div><div id="pfoot"></div></div></div>
+<template id="help"><dl class="keys"><dt>← → or A D</dt><dd>Walk, and drill sideways into walls</dd><dt>↓ or S</dt><dd>Drill down</dd><dt>↑, W or Space</dt><dd>Fly. You can't drill upward.</dd><dt>E</dt><dd>Enter a building, salvage a wreck, search a terminal</dd><dt>Q (hold)</dt><dd>Vent air: cools you and deflects blasts</dd><dt>X</dt><dd>Eject your least valuable ore</dd><dt>C, J</dt><dd>Cargo bay, journal</dd><dt>F</dt><dd>Headlamp on or off</dd><dt>1 to 9</dt><dd>Use an item</dd><dt>M, N, P</dt><dd>Workshop, sound, pause</dd></dl></template>
+<script src="config.js"></script>
+<script src="art.js"></script>
+<script src="boss.js"></script>
+<script src="life.js"></script>
+<script src="expansion.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
