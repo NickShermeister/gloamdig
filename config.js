@@ -55,9 +55,9 @@ window.CONFIG = {
 
   /* Units burned per second. idle keeps the cooling running while you sit still
      underground; parked at the colony costs nothing. The gauge drops a whole
-     unit at a time, then pixel by pixel from the red stage on. alarm = share of the tank left when each stage starts:
-     low, red, critical. */
-  fuel: { idle: 0.02, moving: 0.36, drilling: 0.42, price: 1, alarm: [0.45, 0.28, 0.14] },
+     unit at a time, then pixel by pixel from "very low" on. alarm = share of the tank left when
+     each warning starts: low, very low, critical. */
+  fuel: { idle: 0.02, moving: 0.36, drilling: 0.42, price: 1, alarm: [0.2, 0.1, 0.05] },
   /* What a full load costs you. Lighter ore, or ejecting some, eases both. */
   load: { liftLoss: 0.3, extraFuel: 0.6 },
   repairPrice: 3,         // per point of hull at the Fabrication bay

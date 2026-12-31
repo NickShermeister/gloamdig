@@ -372,7 +372,7 @@
   }
   function down(why) {
     if (game.state !== "play") return;
-    stage = 0; stranded = false; $("alarm").className = "s0"; $("alarm").textContent = "";
+    stage = 0; $("alarm").className = "s0"; $("alarm").textContent = "";
     boom(); burst(game.p.x, game.p.y, C.colors.trim, 40, 260); const d = game.p.dig, last = d && { x: Math.floor(d.x0 / T), y: Math.floor(d.y0 / T) }; game.p.dig = null;
     if (C.onDeath === "permadeath") {
       try { localStorage.removeItem(slot()); } catch (e) { /* nothing stored */ } game.over = true;
@@ -449,19 +449,12 @@
   }
 
   /* ---------- running out of fuel ----------
-     Three stages, each worse than the last, and one warning when the tank can no
-     longer carry you home. Only sounds underground. */
-  let fuelTick = 0, alarmT = 0, stage = 0, stranded = false;
-  function fuelAlarm(dt, burn) {
+     Low, very low, critical: each worse than the last. Only sounds underground. */
+  let fuelTick = 0, alarmT = 0, stage = 0;
+  function fuelAlarm(dt) {
     const A3 = C.fuel.alarm, share = game.fuel / game.stat("tank"), below = game.p.y > T, was = stage;
     fuelTick = Math.max(0, fuelTick - dt * 5);
     stage = !below ? 0 : share <= A3[2] ? 3 : share <= A3[1] ? 2 : share <= A3[0] ? 1 : 0;
-    const el = $("alarm"), short = below && game.fuel < climbHome();
-    if (!below) stranded = false;
-    if (short && !stranded) { // the moment you can't make it back
-      stranded = true; [0, .28, .56].forEach(d => tone(330, .24, "sawtooth", .2, 110, d)); game.shake = 8;
-      say("Not enough fuel to climb home. Fuel cell, teleport, or a wreck.");
-    } else if (!short) stranded = false;
     if (stage > was) { alarmT = 0; if (stage === 1) tone(98, 1.1, "sawtooth", .2, 73); }
     if (stage >= 2 && (alarmT -= dt) <= 0) {
       const crit = stage === 3; alarmT = crit ? .62 : 1.5;
@@ -469,7 +462,7 @@
       tone(62, .13, "sine", .5, 38); tone(55, .15, "sine", .38, 34, .19); // your own pulse
       if (crit) { rattleSputter(); game.shake = Math.max(game.shake, 3.5); }
     }
-    const text = stage === 0 ? "" : stage === 1 ? "Fuel low" : stage === 2 ? `Fuel ${Math.ceil(game.fuel)}. Turn back` : burn > C.fuel.idle ? `Dry in ${Math.max(1, Math.ceil(game.fuel / (C.fuel.moving * tune.fuelUse || 1)))}` : `${Math.ceil(game.fuel)} left. Don't move`;
+    const el = $("alarm"), text = ["", "Fuel low", "Fuel very low", "Fuel critical"][stage];
     if (el.textContent !== text) el.textContent = text; const cls = "s" + stage; if (el.className !== cls) el.className = cls;
   }
   function rattleSputter() { if (!ac) return; for (let i = 0; i < 3; i++) tone(70 + Math.random() * 40, .05, "square", .12, 40, i * .07 + Math.random() * .03); }
@@ -514,7 +507,7 @@
     const row = Math.max(0, Math.floor((p.y + HH) / T)); if (row > game.deepest) game.deepest = row;
     const units = Math.ceil(game.fuel); game.fuel -= burn * tune.fuelUse * dt;
     if (Math.ceil(game.fuel) < units && game.fuel > 0) { tone(150, .05, "square", .07, 90); tone(1400, .02, "square", .03); fuelTick = 1; }
-    fuelAlarm(dt, burn);
+    fuelAlarm(dt);
     if (game.fuel <= 0) { game.fuel = 0; down("The tank ran dry."); }
   }
   function move(dt) {
@@ -808,7 +801,7 @@
     $("depth").textContent = row <= 0 ? "Surface" : row * W.metresPerTile + " m"; $("layer").textContent = row <= 0 ? "Colony Gloam" : C.strata[si].name + (game.lampOff ? ", lamp off" : "");
     $("cores").innerHTML = W.coreRows.map((_, i) => `<i class="${game.cores.includes(i) ? "on" : ""}"></i>`).join("");
     const need = climbHome(), tick = $("homefuel"); tick.style.left = clamp(need / game.stat("tank"), 0, 1) * 100 + "%"; tick.hidden = row <= 0;
-    $("home").textContent = p.y < 0 ? unsaved() ? "Not saved. Press K" : "" : row <= 0 ? "" : `Climb home: ${Math.ceil(need)} fuel`; $("home").className = need > game.fuel ? "bad" : "";
+    $("home").textContent = p.y < 0 ? unsaved() ? "Not saved. Press K" : "" : row <= 0 ? "" : `Climb home: ${Math.ceil(need)} fuel`;
     const px = Math.floor(p.x / T), lines = [], point = (label, x, y) => {
       const a = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][(Math.round(Math.atan2(y - row + .5, x - px) / (Math.PI / 4)) + 8) % 8]; lines.push(`${label} ${a} ${Math.round(Math.hypot(y - row, x - px)) * W.metresPerTile} m`);
     };

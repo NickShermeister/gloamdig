@@ -40,7 +40,7 @@ Don't undo these without asking.
 
 - **It should feel mean and pressured**, not cosy, especially early. He called an earlier version "too nice".
 - **Fuel** is the main pressure. The starting tank is 15 (10 was too small, 20 and 30 too generous) and upgrades are deliberately small. Sitting still sips a little underground, nothing at the colony.
-- **Fuel gauge**: whole units while there's plenty, then pixel by pixel in the red. Low fuel should be frightening: siren, heartbeat, red edges, flickering lamp, countdown.
+- **Fuel gauge**: whole units while there's plenty, then pixel by pixel in the red. Low fuel should be frightening: siren, heartbeat, red edges, flickering lamp. Exactly three warnings: low at 20%, very low at 10%, critical at 5%. He removed the countdown and the "can't climb home" warning.
 - **Cargo** starts at 8 slots so that ejecting ore is a real choice.
 - **Hull repairs only at the Fabrication bay**, not the fuel depot. He asked for the depot, then changed his mind.
 - **Emergency aid** is an optional switch, off by default.

@@ -16,6 +16,8 @@ ok('new world is not saved by itself',await SAVED()===null);ok('no warning befor
 await at(15,60);await ev(()=>{game.setTile(15,61,100);game.coins=100});await p.keyboard.down('ArrowDown');await w(900);await p.keyboard.up('ArrowDown');ok('treasure pays',await ev(()=>game.coins===450),await ev(()=>game.coins));await shot('d2');
 // charge spares treasure
 await at(15,70);await ev(()=>{game.setTile(16,70,101);game.items.charge=1});await p.keyboard.press('3');await w(200);ok('charge spares treasure',await ev(()=>game.tile(16,70)===101&&game.tile(14,70)===0));
+// fuel warnings
+await at(15,80);for(const [f,t] of [[.25,''],[.19,'Fuel low'],[.09,'Fuel very low'],[.04,'Fuel critical']]){await ev(f=>{game.fuel=game.stat('tank')*f},f);await w(150);ok('alarm at '+f*100+'%',(await p.textContent('#alarm'))===t&&!/climb home/i.test(await p.textContent('#toast')),await p.textContent('#alarm'));if(f===.04)await shot('fuel')}
 // wreck
 await at(15,90);await ev(()=>{game.cargo=[0,0,1,1,1];game.coins=1000;game.fuel=0});await w(300);await shot('d3');
 ok('death settled at once',await ev(()=>game.state==='panel'&&game.coins===850&&game.wrecks.length===1&&game.cargo.length===0),await ev(()=>JSON.stringify(game.wrecks)));
