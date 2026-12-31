@@ -3,7 +3,7 @@
    Numbers are in config.js under `expansion`. */
 window.makeExpansion = (game, api) => {
   const C = window.CONFIG, X = C.expansion, W = C.world, A = window.ART, T = A.T;
-  const { keys, hurt, burst, tone, boom, say, ring, float, jingle, save, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, addHeat } = api;
+  const { keys, hurt, burst, tone, boom, say, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, addHeat } = api;
   const EMPTY = 0, SOIL = 1, BOULDER = 2, FOUND = 5, CAVE = 6, ORE = 10, TREASURE = 100;
   const ex = { falling: [], foe: null };
   const under = () => game.p.y >= 0, ptile = () => [Math.floor(game.p.x / T), Math.floor(game.p.y / T)];
@@ -123,7 +123,7 @@ window.makeExpansion = (game, api) => {
   ex.throwBomb = it => { ex.foe.bombs.push({ x: game.p.x, y: game.p.y, vx: game.p.vx + game.p.face * 220, vy: -160, t: 1.2, it }); tone(300, .1, "square", .08); };
   function win() {
     const f = ex.foe, r = f.r; ex.foe = null; game.slain.push(r.i); if (!game.cores.includes(r.core)) game.cores.push(r.core); game.coins += r.reward;
-    boom(); game.shake = 14; jingle(); say(`${r.name} is down. Beacon core recovered, plus ${money(r.reward)}.`); save();
+    boom(); game.shake = 14; jingle(); say(`${r.name} is down. Beacon core recovered, plus ${money(r.reward)}.`);
   }
   const press = (x, y) => (keys.r && game.p.x < x) || (keys.l && game.p.x > x) || (keys.d && game.p.y < y);
   function foeStep(dt) {

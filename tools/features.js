@@ -10,6 +10,8 @@ ok('suggest link opens the feature form',await ev(()=>{const a=document.querySel
 await p.click('[data-edition=base] .go');await w(900);
 ok('base world has ruins, treasures',await ev(()=>game.relics.length>3&&[...game.grid].filter(v=>v>=100&&v<200).length>=10),await ev(()=>[...game.grid].filter(v=>v>=100&&v<200).length));
 ok('base has no props or refinery',await ev(()=>!document.querySelector('#items').textContent.includes('prop')));
+const SAVED=()=>ev(()=>localStorage.getItem('gloamdig-save-2')),warns=()=>ev(()=>!dispatchEvent(new Event('beforeunload',{cancelable:true})));
+ok('new world is not saved by itself',await SAVED()===null);ok('no warning before you do anything',!await warns());
 // treasure
 await at(15,60);await ev(()=>{game.setTile(15,61,100);game.coins=100});await p.keyboard.down('ArrowDown');await w(900);await p.keyboard.up('ArrowDown');ok('treasure pays',await ev(()=>game.coins===450),await ev(()=>game.coins));await shot('d2');
 // charge spares treasure
@@ -17,10 +19,12 @@ await at(15,70);await ev(()=>{game.setTile(16,70,101);game.items.charge=1});awai
 // wreck
 await at(15,90);await ev(()=>{game.cargo=[0,0,1,1,1];game.coins=1000;game.fuel=0});await w(300);await shot('d3');
 ok('death settled at once',await ev(()=>game.state==='panel'&&game.coins===850&&game.wrecks.length===1&&game.cargo.length===0),await ev(()=>JSON.stringify(game.wrecks)));
-await p.reload();await w(200);await p.click('[data-edition=base] .go');await w(300);ok('refresh cannot undo death',await ev(()=>game.coins===850&&game.wrecks[0].cargo.length===5&&game.fuel>5&&game.p.y<0));
+ok('death does not save',await SAVED()===null);ok('leaving unsaved warns',await warns());await p.click('#pfoot button');await w(200);ok('surface shows not saved',(await p.textContent('#home')).includes('Press K'));await shot('save1');await p.keyboard.press('k');await w(200);ok('K saves on the surface',await SAVED()!==null&&(await p.textContent('#toast'))==='Game saved.'&&!await warns()&&(await p.textContent('#home'))==='');
+await p.reload();await w(200);await p.click('[data-edition=base] .go');await w(300);ok('save survives a refresh',await ev(()=>game.coins===850&&game.wrecks[0].cargo.length===5&&game.fuel>5&&game.p.y<0));
 await ev(()=>{const q=game.wrecks[0];game.p.x=(q.x+.5)*48;game.p.y=(q.y+1)*48-17;game.cargo=[2,2,2,2,2]});await w(300);ok('wreck prompt',(await p.textContent('#prompt')).includes('salvage'));await shot('d4');await p.keyboard.press('e');await w(100);
 ok('partial salvage takes best first',await ev(()=>game.cargo.length===8&&game.coins===1000&&game.wrecks.length===1&&game.wrecks[0].cargo.length===2));
 await p.keyboard.press('e');await w(50);ok('full bay message',(await p.textContent('#toast')).includes('full'));await ev(()=>game.cargo=[]);await p.keyboard.press('e');await w(100);ok('wreck emptied',await ev(()=>game.wrecks.length===0&&game.cargo.length===2));
+{const old=await SAVED();await p.keyboard.press('k');await w(80);ok('no saving underground',await SAVED()===old&&(await p.textContent('#toast')).includes('only save on the surface'));await p.keyboard.press('p');await w(80);ok('pause save is off underground',await p.isDisabled('#pfoot button:first-child'));await p.keyboard.press('Escape');await w(80);ok('closing a menu does not save',await SAVED()===old)}
 // death mid dig, death at surface, 4 wrecks
 await at(20,100);await ev(()=>{game.cargo=[0]});await p.keyboard.down('ArrowDown');await w(150);await ev(()=>{game.fuel=0});await w(200);await p.keyboard.up('ArrowDown');ok('wreck lands in open tile',await ev(()=>{const q=game.wrecks.at(-1);return q&&[0,6,7].includes(game.tile(q.x,q.y))}));await p.click('#pfoot button');
 await ev(()=>{game.cargo=[1,1];game.fuel=0;game.p.y=-17});await w(300);ok('surface death keeps cargo',await ev(()=>game.cargo.length===2));await p.click('#pfoot button');
@@ -28,7 +32,7 @@ for(let i=0;i<4;i++){await at(5+i*3,110);await ev(()=>{game.cargo=[0];game.fuel=
 // relic
 await ev(()=>{game.relics.forEach(q=>{if(q.id==='rack')delete q.id});const q=game.relics[2];delete q.cash;delete q.item;q.id='rack';game.p.x=(q.x+.5)*48;game.p.y=(q.y+1)*48-17;game.p.vy=0;game.fuel=30;window.h=game.stat('hold')});await w(400);await shot('d5');await p.keyboard.press('e');await w(150);await shot('d6');ok('schematic found, not built',await ev(()=>game.found.includes('rack')&&!game.built.length&&game.stat('hold')===h));await p.keyboard.press('Escape');await p.keyboard.press('e');await w(80);ok('log rereadable, not refound',await ev(()=>game.found.length===1));await p.keyboard.press('Escape');await p.keyboard.press('j');await w(80);ok('journal',(await p.textContent('#pbody')).includes('rack'));await p.keyboard.press('Escape');
 for(const [k,set] of [['cash',{cash:500}],['item',{item:'thermal',count:2}]]){const r=await ev(set=>{const q=game.relics.find(q=>!q.done&&!q.id)||game.relics.find(q=>!q.done);delete q.id;delete q.cash;delete q.item;Object.assign(q,{note:1},set);game.p.dig=null;game.p.x=(q.x+.5)*48;game.p.y=(q.y+1)*48-17;game.p.vy=0;return [game.coins,game.items.thermal||0]},set);await w(300);for(let i=0;i<2;i++){await p.keyboard.press('e');await w(80);await p.keyboard.press('Escape');await w(60)}ok('ruin '+k+' paid once',await ev(([r,k])=>k==='cash'?game.coins===r[0]+500:game.items.thermal===r[1]+2,[r,k]))}
-await ev(()=>{const q=game.relics.find(q=>q.done&&!q.id);window.dn=q.y;game.hull=20;game.fuel=30});await p.reload();await w(200);await p.click('[data-edition=base] .go');await w(200);ok('searched ruins stay searched',await ev(()=>game.relics.filter(q=>q.done).length>=3));
+await ev(()=>{const q=game.relics.find(q=>q.done&&!q.id);window.dn=q.y;game.hull=20;game.fuel=30;game.save()});await p.reload();await w(200);await p.click('[data-edition=base] .go');await w(200);ok('searched ruins stay searched',await ev(()=>game.relics.filter(q=>q.done).length>=3));
 // life: attracted, bites, lamp off, vent
 const wick=()=>ev(()=>{game.hull=20;game.life.list=[{kind:'wickling',x:game.p.x+100,y:game.p.y,vx:0,vy:0,hx:game.p.x+100,hy:game.p.y,cd:.6,seed:1},{kind:'wickling',x:game.p.x-90,y:game.p.y-10,vx:0,vy:0,hx:game.p.x-100,hy:game.p.y,cd:.6,seed:4}]});
 await at(15,130,{w:5,open:true});await wick();await w(700);await shot('d7');await w(1800);ok('wicklings bite',await ev(()=>game.hull<20),await ev(()=>game.hull));
@@ -51,7 +55,7 @@ await p.keyboard.down('ArrowRight');await w(900);await p.keyboard.up('ArrowRight
 await p.keyboard.down('ArrowDown');await w(450);await p.keyboard.up('ArrowDown');ok('hold down drops through',await ev(()=>game.p.y>(game.ledges[0].y+1)*48+10));await ev(()=>{game.fuel=20});await p.keyboard.down('ArrowUp');await w(3500);await p.keyboard.up('ArrowUp');ok('fly up through',await ev(()=>game.p.y<game.ledges[0].y*48));
 // FULL
 await ev(()=>game.save());await p.reload();await w(200);ok('base card shows progress',(await p.textContent('[data-edition=base] .progress')).includes('m deep'));
-await p.click('[data-edition=full] .go');await w(800);ok('separate save slots',await ev(()=>game.full&&game.coins===40&&localStorage.getItem('gloamdig-save-2')&&localStorage.getItem('gloamdig-save-full')));
+await p.click('[data-edition=full] .go');await w(800);await p.keyboard.press('p');await w(80);await shot('save2');await p.click('#pfoot button:has-text("Save game")');await w(80);ok('separate save slots',await ev(()=>game.full&&game.coins===40&&localStorage.getItem('gloamdig-save-2')&&localStorage.getItem('gloamdig-save-full')));
 // cave in without prop, with prop
 const tunnel=()=>ev(()=>{const y=100;for(let x=8;x<20;x++){game.setTile(x,y-2,1);game.setTile(x,y-1,1);game.setTile(x,y,1);game.setTile(x,y+1,1)}for(let x=10;x<14;x++)game.setTile(x,y,0);game.props=[];game.ex.falling=[];game.p.x=13.5*48;game.p.y=101*48-17;game.p.vx=game.p.vy=0;game.p.dig=null;game.hull=20;game.fuel=30;game.life.list=[]});
 await tunnel();await p.keyboard.down('ArrowRight');await w(1100);await p.keyboard.up('ArrowRight');await w(300);await shot('d9');ok('wide tunnel cracks',await ev(()=>game.ex.falling.length===1));await w(2500);ok('roof fell',await ev(()=>{let n=0;for(let x=8;x<20;x++)if(game.tile(x,99)===0)n++;return n>=1&&game.ex.falling.length<=1}));

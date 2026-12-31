@@ -77,7 +77,7 @@ window.makeBoss = (game, api) => {
       if (Math.random() < .12) { const x = b.x + (Math.random() - .5) * 120, y = b.y + (Math.random() - .5) * 120; burst(x, y, "#ff7fb4", 14, 280); ring(x, y, 60, "#ffd27a"); boom(); game.shake = 9; }
       if (b.t > 2.6) {
         burst(b.x, b.y, "#7fe3f0", 90, 480); ring(b.x, b.y, 420, "#7fe3f0"); boom(); game.shake = 14;
-        game.bossDead = true; game.coins += B.reward; api.jingle(); api.save();
+        game.bossDead = true; game.coins += B.reward; api.jingle();
         say(`The Tectarch shatters. Your radio clears, and its heartstone is worth ◈${B.reward.toLocaleString("en-US")}. Back to the beacon mast!`); return;
       }
     }

@@ -19,17 +19,7 @@ The owner loves the old Flash-era digging games, and that genre is the inspirati
 
 ## Files
 
-| File | Holds |
-| --- | --- |
-| `config.js` | Nearly every number, with comments. Look here first. |
-| `game.js` | World generation, physics, shops, saving, HUD, fuel alarm, music |
-| `art.js` | All drawing |
-| `life.js` | Wicklings and grazers |
-| `boss.js` | The Tectarch |
-| `expansion.js` | Everything exclusive to Fault Lines |
-| `index.html` | Page structure and interface styles |
-| `CONTRIBUTING.md`, `.github/` | How players suggest features or send changes. The title screen links to the form. |
-| `tools/` | Test tools (below). The game doesn't use them. |
+The [README](README.md#modding) lists what each file holds. Look in `config.js` first. `CONTRIBUTING.md` and `.github/` cover how players suggest features or send changes.
 
 Scripts load in this order: config, art, boss, life, expansion, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
 
@@ -41,7 +31,7 @@ Scripts load in this order: config, art, boss, life, expansion, game. They are c
 - `game` is global, so `game.coins = 9999` works in the console. **M** opens live sliders.
 - **Saves**: `blank()` in `game.js` lists every saved field and its default. Add a field there and old saves pick it up. Keys are `gloamdig-save-2` (base) and `gloamdig-save-full`. People have saves in progress, so never rename the keys or break loading. Add ores at the **end** of the list, because saves store their index.
 - Most `config.js` number changes apply to existing saves. World generation changes need a New game unless `restore()` patches old worlds, as it does for boulders above 100 m.
-- Death is settled and saved before the panel shows, so refreshing can't undo it.
+- `save()` writes from anywhere and is what the tests use. Players go through `saveGame()`, which only works on the surface.
 - The floor under a teleport pad is protected, except when it holds something worth digging. Without that exception a pad could lock in a beacon core.
 
 ## What the owner has decided
@@ -60,6 +50,7 @@ Don't undo these without asking.
 - **Creatures persist** until killed. They must not vanish when you leave.
 - **Gas** can erupt under you with about half a second of warning.
 - **Movement** has some glide after letting go. **Rock layers** fade gradually.
+- **Saving is manual, on the surface only** (K or the pause menu). He had auto-saving removed. So refreshing returns you to your last save, which also undoes a death since then. Leaving with unsaved progress gives a warning.
 - **Music** is a work-crew beat. The first, ambient version was "so chill" and got replaced.
 
 ## Open questions

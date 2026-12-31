@@ -107,11 +107,11 @@
     game.grid = generate(); decorate(game.grid);
     if (game.full) game.items.prop = 6;
     game.fuel = game.stat("tank"); game.hull = game.stat("hull"); game.order = makeOrder();
-    place(); play(); save(); say("Hold ↓ to drill. Bring ore back to the Assay office. Press P for all the controls.");
+    place(); play(); say(`Hold ↓ to drill. Sell ore at the Assay office. Press K on the surface to save, P for all the controls.${readSave(slot()) ? " Your old save is kept until you do." : ""}`);
   }
   function place() { Object.assign(game.p, { x: TOWN.find(b => b.id === "assay").x * T, y: -HH - 90, vx: 0, vy: 0, dig: null }); Object.assign(game, { heat: 0, hiss: [], venting: false, air: game.stat("air") }); ex.reset(); }
   function goHome() { burst(game.p.x, game.p.y, "#bff3e4", 24); place(); snap(); }
-  function play() { game.state = "play"; closePanel(); $("title").hidden = true; $("hud").hidden = false; snap(); call("onStart"); }
+  function play() { game.state = "play"; closePanel(); $("title").hidden = true; $("hud").hidden = false; snap(); savedMark = progress(); call("onStart"); }
 
   /* ---------- settings ---------- */
   const settings = { aid: !!C.emergencyAid };
@@ -152,7 +152,7 @@
     while (q.cargo.length && game.cargo.length < game.stat("hold")) { q.cargo.sort((a, b) => C.ores[a].value - C.ores[b].value); game.cargo.push(q.cargo.pop()); n++; }
     game.coins += q.fee; const got = [n && `${n} ore`, q.fee && money(q.fee)].filter(Boolean).join(" and "); q.fee = 0;
     if (!q.cargo.length) game.wrecks.splice(game.wrecks.indexOf(q), 1);
-    say(got ? `Salvaged ${got}.${q.cargo.length ? ` ${q.cargo.length} ore still inside.` : ""}` : "Your cargo bay is full. Eject something first."); tone(got ? 520 : 200, .25, "triangle", .2, got ? 900 : 150); save();
+    say(got ? `Salvaged ${got}.${q.cargo.length ? ` ${q.cargo.length} ore still inside.` : ""}` : "Your cargo bay is full. Eject something first."); tone(got ? 520 : 200, .25, "triangle", .2, got ? 900 : 150);
   }
   /* Schematics: ore goes in a bit at a time, from the cargo bay or the refinery stockpile */
   const oreId = id => C.ores.findIndex(o => o.id === id);
@@ -164,7 +164,6 @@
     const got = game.paidIn[r.id] = game.paidIn[r.id] || {};
     for (const [k, n] of owed(r)) for (let i = 0; i < n && carrying(k); i++) { const at = game.cargo.indexOf(oreId(k)); if (at >= 0) game.cargo.splice(at, 1); else game.stock[k]--; got[k] = (got[k] || 0) + 1; }
     if (owed(r).length) tone(420, .15, "square", .1, 520); else { game.built.push(r.id); delete game.paidIn[r.id]; jingle(); say(`${r.name} built. ${r.blurb}.`); }
-    save();
   }
   function spareForPlans() { // how many of each carried ore the schematics still want
     const want = {}; openPlans().forEach(r => owed(r).forEach(([k, n]) => want[oreId(k)] = (want[oreId(k)] || 0) + n)); return want;
@@ -182,15 +181,24 @@
   // Fuel for a straight climb from here with the current load, plus some slack
   const climbHome = () => Math.max(0, game.p.y) / (P.maxRise * game.stat("thrusters") * Math.sqrt(tune.lift)) * C.fuel.moving * tune.fuelUse * (1 + loadShare() * C.load.extraFuel) * 1.25;
 
-  /* ---------- saving (kept in this browser) ---------- */
-  function save() {
-    if (!game.grid || game.state === "title" || game.over) return;
+  /* ---------- saving (kept in this browser) ----------
+     Nothing saves by itself. The player presses K, or uses the pause menu, on the surface. */
+  let savedMark = "", leaving = false;
+  const progress = () => { const { fauna, clock, ...rest } = blank(); return JSON.stringify(Object.keys(rest).map(k => game[k])); };
+  const unsaved = () => game.state !== "title" && !game.over && progress() !== savedMark;
+  function saveGame() {
+    if (game.p.y >= 0) return say("You can only save on the surface.");
+    if (save()) { say("Game saved."); tone(520, .12, "triangle", .2); tone(780, .2, "triangle", .2, 780, .1); } else say("Not saved. This browser isn't letting the game store anything.");
+  }
+  function save() { // writes the save from anywhere; players go through saveGame
+    if (!game.grid || game.state === "title" || game.over) return false;
     try {
       let s = ""; for (const v of game.grid) s += String.fromCharCode(v);
       const d = game.p.dig; // mid-drill, save where the bite started
       const keep = Object.fromEntries(Object.keys(blank()).map(k => [k, game[k]]));
       localStorage.setItem(slot(), JSON.stringify({ w: W.width, d: W.depth, grid: btoa(s), ...keep, x: d ? d.x0 : game.p.x, y: d ? d.y0 : game.p.y }));
-    } catch (e) { /* storage unavailable: play on without saving */ }
+      savedMark = progress(); return true;
+    } catch (e) { return false; }
   }
   function readSave(key) { try { const s = JSON.parse(localStorage.getItem(key)); return s && s.grid ? s : null; } catch (e) { return null; } }
   function load(full) {
@@ -366,7 +374,6 @@
     if (game.state !== "play") return;
     stage = 0; stranded = false; $("alarm").className = "s0"; $("alarm").textContent = "";
     boom(); burst(game.p.x, game.p.y, C.colors.trim, 40, 260); const d = game.p.dig, last = d && { x: Math.floor(d.x0 / T), y: Math.floor(d.y0 / T) }; game.p.dig = null;
-    // Settled and saved right away, so refreshing the page can't undo it
     if (C.onDeath === "permadeath") {
       try { localStorage.removeItem(slot()); } catch (e) { /* nothing stored */ } game.over = true;
       return panel(why, `<p>The drone stays down there. You reached ${game.deepest * W.metresPerTile} m.</p>`, [["Land on a new world", () => newGame()]], false);
@@ -378,7 +385,6 @@
     }
     game.coins -= fee; if (buried) game.cargo = []; game.fuel = game.stat("tank") * .6; game.hull = game.stat("hull") * .5; place();
     panel(why, `<p>A recovery drone flies a fresh frame down and tows you home.</p>${buried && (lost || fee) ? `<p>Your wreck is still at ${(y + 1) * W.metresPerTile} m with ${[lost && `${lost} ore`, fee && `${money(fee)} of your credits`].filter(Boolean).join(" and ")} inside. Reach it and press E to salvage it.</p>` : `<p>The tow cost ${money(fee)}.</p>`}`, [["Relaunch", () => { snap(); closePanel(); }]], false);
-    save();
   }
 
   /* ---------- input ---------- */
@@ -392,6 +398,7 @@
     if (MAP[e.code]) { keys[MAP[e.code]] = true; e.preventDefault(); }
     if (e.repeat) return;
     if (e.code === "KeyE" || e.code === "Enter") { const b = near(); if (b) { e.preventDefault(); shops[b.id](); } }
+    if (e.code === "KeyK") saveGame();
     if (e.code === "KeyM") workshop();
     if (e.code === "KeyX") eject();
     if (e.code === "KeyC") manifest();
@@ -404,7 +411,7 @@
   addEventListener("keyup", e => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
   addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
   addEventListener("pointerdown", audio);
-  addEventListener("beforeunload", save);
+  addEventListener("beforeunload", e => { if (!leaving && unsaved()) { e.preventDefault(); e.returnValue = ""; } });
 
   function use(k) {
     const it = C.items[k], p = game.p;
@@ -437,7 +444,7 @@
       boom(); game.shake = 6 + it.radius * 4; ring(p.x, p.y, (it.radius + .5) * T, "#ffd27a"); if (got) float(`+ ${got} ore`, "#ffd27a");
     }
     if (it.cool) { game.heat = 0; game.chill = it.cool; float("Cooled", "#7fe3f0"); tone(900, .4, "sine", .2, 300); }
-    if (it.pad) { game.pad = { x: Math.floor(p.x / T), y: Math.floor(p.y / T) }; say("Pad planted. Press E on it to go home. The colony Teleporter brings you back."); tone(400, .5, "sine", .2, 1200); save(); }
+    if (it.pad) { game.pad = { x: Math.floor(p.x / T), y: Math.floor(p.y / T) }; say("Pad planted. Press E on it to go home. The colony Teleporter brings you back."); tone(400, .5, "sine", .2, 1200); }
     if (k === "recall") { goHome(); tone(300, .6, "sine", .25, 1200); }
   }
 
@@ -556,7 +563,7 @@
       say(game.cores.length < W.coreRows.length ? `Beacon core recovered! ${game.cores.length} of ${W.coreRows.length} found.` : game.bossDead ? "That is the last core. Take them to the beacon mast." : "That is the last core. But something below is still jamming the signal."); save();
     } else if (v >= TREASURE) {
       const t = C.treasures[v - TREASURE]; kind = "treasure"; game.coins += t.value; game.finds++; jingle(); burst(cx, cy, "#ffd27a", 46, 260); ring(cx, cy, 110, "#ffd27a");
-      float("+ " + money(t.value), "#ffd27a"); say(`${t.name}! Worth ${money(t.value)}, paid straight to your account.`); save();
+      float("+ " + money(t.value), "#ffd27a"); say(`${t.name}! Worth ${money(t.value)}, paid straight to your account.`);
     } else if (v >= ORE) {
       kind = "ore"; ore = C.ores[v - ORE];
       if (game.cargo.length < game.stat("hold")) { game.cargo.push(v - ORE); float("+ " + ore.name, ore.color); burst(cx, cy, ore.color, 9); tone(440 + (v - ORE) * 60, .16, "triangle", .2, 800 + (v - ORE) * 60); }
@@ -585,7 +592,7 @@
     [...buttons, ...(closes ? [["Back to mining", closePanel]] : [])].forEach(([t, fn, off]) => { const b = document.createElement("button"); b.textContent = t; b.disabled = !!off; b.onclick = fn; f.append(b); });
     $("panel").hidden = false; const first = f.querySelector("button:not(:disabled)"); first && first.focus();
   }
-  function closePanel() { $("panel").hidden = true; if (game.state === "panel") { game.state = "play"; save(); } if (document.activeElement) document.activeElement.blur(); }
+  function closePanel() { $("panel").hidden = true; if (game.state === "panel") { game.state = "play"; } if (document.activeElement) document.activeElement.blur(); }
   const bind = fn => $("pbody").querySelectorAll("[data-k]").forEach(b => b.onclick = () => fn(b.dataset.k, b));
   const spend = n => { if (game.coins < n) return false; game.coins -= n; tone(660, .1, "triangle", .2); tone(990, .16, "triangle", .2, 990, .08); return true; };
   const swatch = o => `<i class="sw" style="background:${o.color}"></i>`;
@@ -604,7 +611,7 @@
         if (r) { game.found.push(r.id); got = `<b>Schematic: ${r.name}.</b> ${r.blurb}. Needs ${stillNeeds(r)}. Build it at the Fabrication bay.`; }
         else if (q.cash) { game.coins += q.cash; got = `<b>Found: ${money(q.cash)}</b> in an old pay tin.`; }
         else if (C.items[q.item]) { game.items[q.item] = (game.items[q.item] || 0) + q.count; got = `<b>Found: ${C.items[q.item].label} × ${q.count}.</b> ${C.items[q.item].blurb}.`; }
-        jingle(); save();
+        jingle();
       }
       panel("Station Ember", `<p>${r ? r.log : C.ruins.notes[q.note] || "The screen is too worn to read."}</p>${got ? `<p class="note">${got}</p>` : ""}`, [["Journal", journal]]);
     },
@@ -670,7 +677,8 @@
   const soak = (u, l) => u.absorb && u.absorb[l] ? `, absorbs ${Math.round(u.absorb[l] * 100)}% of impacts` : "";
   function armed(text, sure, fn) { let a = false; return [text, e => { if (a) return fn(); a = true; e.target.textContent = sure; }]; }
   function pause() {
-    panel("Paused", $("help").innerHTML + aidSwitch(), [["Journal", journal], ["Workshop", workshop], ["Title screen", () => { save(); location.reload(); }], armed("New game", "Erase this world?", () => newGame())]);
+    const up = game.p.y < 0, leave = () => { leaving = true; location.reload(); };
+    panel("Paused", $("help").innerHTML + aidSwitch(), [[up ? "Save game" : "Save on the surface", () => { closePanel(); saveGame(); }, !up], ["Journal", journal], ["Workshop", workshop], unsaved() ? armed("Title screen", "Lose unsaved progress?", leave) : ["Title screen", leave], armed("New game", "Leave this world?", () => newGame())]);
     bindAid($("pbody"));
   }
   /* Live tuning */
@@ -684,8 +692,8 @@
     $("pbody").querySelectorAll("[data-t]").forEach(i => i.oninput = () => { tune[i.dataset.t] = +i.value; i.nextElementSibling.textContent = i.value + "×"; $("ttext").value = text(); if (i.dataset.t === "zoom") resize(); });
   }
 
-  const boss = game.boss = window.makeBoss(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, save });
-  const ex = game.ex = window.makeExpansion(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, save, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow });
+  const boss = game.boss = window.makeBoss(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle });
+  const ex = game.ex = window.makeExpansion(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow });
   const life = game.life = window.makeLife(game, { keys, hurt, burst, tone, say, float, solid, hollow, has, lampReach, busy: () => boss.inside() || ex.fighting(), offLimits: (x, y) => y >= boss.top || game.full && ex.rooms.some(r => y >= r.y0 && y <= r.y1 && x >= r.x0 && x <= r.x1) });
 
   /* ---------- drawing ---------- */
@@ -800,7 +808,7 @@
     $("depth").textContent = row <= 0 ? "Surface" : row * W.metresPerTile + " m"; $("layer").textContent = row <= 0 ? "Colony Gloam" : C.strata[si].name + (game.lampOff ? ", lamp off" : "");
     $("cores").innerHTML = W.coreRows.map((_, i) => `<i class="${game.cores.includes(i) ? "on" : ""}"></i>`).join("");
     const need = climbHome(), tick = $("homefuel"); tick.style.left = clamp(need / game.stat("tank"), 0, 1) * 100 + "%"; tick.hidden = row <= 0;
-    $("home").textContent = row <= 0 ? "" : `Climb home: ${Math.ceil(need)} fuel`; $("home").className = need > game.fuel ? "bad" : "";
+    $("home").textContent = p.y < 0 ? unsaved() ? "Not saved. Press K" : "" : row <= 0 ? "" : `Climb home: ${Math.ceil(need)} fuel`; $("home").className = need > game.fuel ? "bad" : "";
     const px = Math.floor(p.x / T), lines = [], point = (label, x, y) => {
       const a = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][(Math.round(Math.atan2(y - row + .5, x - px) / (Math.PI / 4)) + 8) % 8]; lines.push(`${label} ${a} ${Math.round(Math.hypot(y - row, x - px)) * W.metresPerTile} m`);
     };
@@ -829,12 +837,11 @@
   }
 
   /* ---------- main loop ---------- */
-  let last = performance.now(), acc = 0, hudT = 0, saveT = 0;
+  let last = performance.now(), acc = 0, hudT = 0;
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (game.state === "play") {
       acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; if (game.state === "play") step(1 / 120); }
-      if ((saveT += dt) > 15) { saveT = 0; save(); }
     } else game.time += dt;
     music();
     if (ac) { drillGain.gain.setTargetAtTime(game.state === "play" && game.p.dig ? .5 : 0, ac.currentTime, .03); ventGain.gain.setTargetAtTime(game.state === "play" && game.venting ? .22 : 0, ac.currentTime, .04); wingGain.gain.setTargetAtTime(game.state === "play" && game.p.flying ? .16 : 0, ac.currentTime, .05); }
@@ -848,7 +855,7 @@
     const full = card.dataset.edition === "full", s = readSave(SLOTS[card.dataset.edition]), go = card.querySelector(".go"), fresh = card.querySelector(".fresh");
     go.textContent = s ? "Continue" : "Start mining"; go.onclick = () => s ? load(full) : newGame(full); fresh.hidden = !s;
     card.querySelector(".progress").textContent = s ? `${(s.deepest || 0) * W.metresPerTile} m deep, ${(s.cores || []).length} of ${W.coreRows.length} cores, ${money(s.coins || 0)}` : "";
-    let sure = false; fresh.onclick = () => { if (sure) return newGame(full); sure = true; fresh.textContent = "Erase it?"; };
+    let sure = false; fresh.onclick = () => { if (sure) return newGame(full); sure = true; fresh.textContent = "Start over?"; };
   });
   document.querySelector(".go").focus();
   requestAnimationFrame(frame);

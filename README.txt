@@ -1,7 +1,8 @@
 GLOAMDIG
 An original mining game set on planet Gloam.
 Double-click index.html. No install, no internet needed.
-Progress saves automatically in the browser you play in.
+Press K on the surface to save. Nothing saves by itself. The save stays in the
+browser you play in.
 
 TWO EDITIONS
   Pick Base game or Fault Lines (the expansion) on the title screen. Each has
