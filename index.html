@@ -45,7 +45,7 @@ kbd{font:700 13px "Trebuchet MS",sans-serif;background:var(--cream);color:var(--
 #title>div{max-width:640px}
 .editions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.editions section{background:#18243a;border-radius:14px;padding:16px;display:flex;flex-direction:column}.editions h2{font-size:22px}.editions p{font-size:15px;margin-bottom:6px}.editions .progress{color:var(--mint);min-height:22px}.editions .row{margin-top:auto}
 #title a{color:var(--lamp)}#title a:hover{color:var(--cream)}#title a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
-#runs .row{margin-bottom:16px}.runform{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}.runform label{font-size:14px}.runform select,.runform input{display:block;width:100%;margin-top:4px;font:16px "Trebuchet MS",sans-serif;color:var(--cream);background:#243350;border:1px solid #435679;border-radius:8px;padding:9px 10px}#runcode{text-transform:uppercase}select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#runs .row{margin-bottom:16px}.runform{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}.runform label{font-size:14px}.runform select,.runform input{display:block;width:100%;margin-top:4px;font:16px "Trebuchet MS",sans-serif;color:var(--cream);background:#243350;border:1px solid #435679;border-radius:8px;padding:9px 10px}#sendtime{display:flex;gap:10px;align-items:end;margin-bottom:12px}#sendtime label{font-size:14px;flex:1;max-width:320px}#sendname{display:block;width:100%;margin-top:4px;font:16px "Trebuchet MS",sans-serif;color:var(--cream);background:#243350;border:1px solid #435679;border-radius:8px;padding:10px}#runboard::before{content:"Leaderboard";font-weight:700}#runboard td,#sendboard td{padding:4px 0}#runcode{text-transform:uppercase}select:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 #runtime{border-bottom:1px solid #34466a;padding-bottom:6px;margin-bottom:6px}#runclock{font-size:22px;color:var(--mint)}#runsplit{font-size:14px;opacity:.85}.runtotal{font-size:44px;font-weight:700;line-height:1.1;color:var(--mint);font-variant-numeric:tabular-nums}
 summary{cursor:pointer;font-weight:700;margin:12px 0}details .keys{font-size:15px}
 h1{font-size:clamp(52px,9vw,92px);line-height:1;margin:0 0 12px;letter-spacing:-.03em;color:var(--lamp)}
@@ -99,6 +99,7 @@ textarea{width:100%;background:#070c17;color:var(--mint);border:0;border-radius:
     <p>Race the clock on a world everyone can share. Runs have their own save, and the clock never stops.</p>
     <div class="runform"><label>Goal<select id="rungoal"></select></label><label>Edition<select id="runed"><option value="base">Base game</option><option value="full">Fault Lines</option></select></label><label>World code<input id="runcode" maxlength="12" autocomplete="off" spellcheck="false"></label></div>
     <p id="runbest"></p>
+    <div id="runboard" hidden></div>
     <div class="row"><button id="rungo">Start run</button><button id="runresume" hidden></button><button id="runrandom" class="fresh">Random world</button></div>
   </details>
   <div id="taid"></div>

@@ -1,6 +1,6 @@
 {
   "private": true,
   "description": "Test tools for Gloamdig. The game itself needs none of this.",
-  "scripts": { "features": "node features.js", "fuzz": "node fuzz.js 3", "live": "node live.js", "play": "node playthrough.js 1 base" },
+  "scripts": { "features": "node features.js", "fuzz": "node fuzz.js 3", "leaderboard": "node leaderboard.js", "live": "node live.js", "play": "node playthrough.js 1 base" },
   "devDependencies": { "playwright": "^1.40.0" }
 }

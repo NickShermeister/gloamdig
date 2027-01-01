@@ -22,6 +22,8 @@ Open **Speedrun** on the title screen and pick a goal: first core, 500 m, or sen
 - The Workshop and Emergency aid are off.
 - When you finish, **Copy result** gives you your time, splits and a link to the same run. Only compare times with the same version code, because it changes when the map or the numbers in `config.js` do.
 
+Finished times can go on a leaderboard, if one is set up. It keeps your name, time and splits, and shows your name and time to everyone.
+
 ## Controls
 
 | Key | Action |
@@ -51,6 +53,7 @@ Edit a file in any text editor, save, refresh. If you changed how the world is l
 | `expansion.js` | Fault Lines |
 | `speedrun.js` | Speedrun clock, world codes, results |
 | `index.html` | Page layout and interface styles |
+| `server/` | The leaderboard server, for Cloudflare |
 | `tools/` | Test tools. The game doesn't use them. |
 
 Press **M** in the game for live sliders, plus a block of text to paste into `config.js`. In the browser console `game` is the live game, so `game.coins = 99999` works.

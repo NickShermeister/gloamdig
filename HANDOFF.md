@@ -35,6 +35,15 @@ Scripts load in this order: config, art, boss, life, expansion, speedrun, game. 
 - **Speedruns** (`game.run`, saved under `gloamdig-run`): `run.seeded()` swaps `Math.random` for dice based on the world code while the world is built, and `run.nth()` does it for contracts. Anything new that shapes the world or its rewards must go through one of them. Changing world generation changes every world code's map, and the version code on results shows that.
 - The floor under a teleport pad is protected, except when it holds something worth digging. Without that exception a pad could lock in a beacon core.
 
+## Leaderboard
+
+`server/` is a Cloudflare Worker with one small SQLite database (a Durable Object). `leaderboard` in `config.js` holds its address; empty hides every trace of it in the game. Cloudflare builds it from this repo, so **pushing to `main` can update the server too**.
+
+- Setup in Cloudflare: import the repo as a Worker named `gloamdig-leaderboard`, root directory `server`, deploy command `npx wrangler deploy`, builds for other branches off. Then add a secret called `ADMIN_KEY`.
+- Entries are deleted at `/admin` on the server's address, using that secret. Never put it in the repo.
+- Times can be faked, since the game runs on the player's computer. The server only refuses impossible ones and floods.
+- Changing the table or class name in `worker.js` or `wrangler.jsonc` can lose saved times.
+
 ## What the owner has decided
 
 Don't undo these without asking.
@@ -72,6 +81,7 @@ cd tools
 npm install && npx playwright install chromium   # own computer only, first time
 node features.js                  # every feature and known edge case, about a minute
 node fuzz.js 3                    # random abuse; every line should end in "clean"
+node leaderboard.js               # the server and submitting to it; npm install in server/ first
 node live.js                      # the published site; needs access to it
 node playthrough.js 2 base        # whole games by bot: careful, bold and casual
 node playthrough.js 2 full 40     # last number picks different worlds
@@ -79,7 +89,7 @@ node playthrough.js 2 full 40     # last number picks different worlds
 
 Run `features.js` after any change, `fuzz.js` after touching movement, saving or items, and a few playthroughs after touching balance. If you change behaviour on purpose, update the matching check.
 
-GitHub runs `features.js` and `fuzz.js` on every push and pull request, and `live.js` after each publish (`.github/workflows/`). They report problems but don't block a push to `main` from going live.
+GitHub runs `features.js`, `fuzz.js` and `leaderboard.js` on every push and pull request, and `live.js` after each publish (`.github/workflows/`). They report problems but don't block a push to `main` from going live.
 
 `playthrough.js` and `fuzz.js` run a temporary copy and expose internals by replacing the last lines of `game.js` (`requestAnimationFrame(frame);` then `})();`). Keep that ending or they stop with "inject failed" or a missing `_x`.
 

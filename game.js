@@ -110,6 +110,10 @@
     game.fuel = game.stat("tank"); game.hull = game.stat("hull"); game.order = makeOrder();
     place(); play(); say(`Hold ↓ to drill. Sell ore at the Assay office. Press K on the surface to save, P for all the controls.${readSave(slot()) ? " Your old save is kept until you do." : ""}`);
   }
+  function worldFor(attempt) { // the map a run would get, without starting it
+    const { full, run: was, relics, decorated, found, slain } = game; Object.assign(game, { run: attempt, found: [], slain: [] }); setEdition(attempt.full);
+    try { return run.seeded("world", () => decorate(generate())); } finally { Object.assign(game, { run: was, relics, decorated, found, slain }); setEdition(full); }
+  }
   function place() { Object.assign(game.p, { x: TOWN.find(b => b.id === "assay").x * T, y: -HH - 90, vx: 0, vy: 0, dig: null }); Object.assign(game, { heat: 0, hiss: [], venting: false, air: game.stat("air") }); ex.reset(); }
   function goHome() { burst(game.p.x, game.p.y, "#bff3e4", 24); place(); snap(); }
   function play() { game.state = "play"; closePanel(); $("title").hidden = true; $("hud").hidden = false; snap(); savedMark = progress(); call("onStart"); }
@@ -689,7 +693,7 @@
 
   const boss = game.boss = window.makeBoss(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle });
   const ex = game.ex = window.makeExpansion(game, { keys, hurt, burst, tone, boom, say, addHeat, ring, float, jingle, panel, bind, money, swatch, spend, closePanel, solid, hollow, shops, coreRow, nth: (...a) => run.nth(...a) });
-  const run = window.makeSpeedrun(game, { panel, armed, newGame, say });
+  const run = window.makeSpeedrun(game, { panel, armed, newGame, worldFor });
   const life = game.life = window.makeLife(game, { keys, hurt, burst, tone, say, float, solid, hollow, has, lampReach, busy: () => boss.inside() || ex.fighting(), offLimits: (x, y) => y >= boss.top || game.full && ex.rooms.some(r => y >= r.y0 && y <= r.y1 && x >= r.x0 && x <= r.x1) });
 
   /* ---------- drawing ---------- */

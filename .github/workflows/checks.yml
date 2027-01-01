@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        command: [node features.js, node fuzz.js 3]
+        command: [node features.js, node fuzz.js 3, node leaderboard.js]
     name: ${{ matrix.command }}
     defaults:
       run:
@@ -19,5 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install
+      - if: contains(matrix.command, 'leaderboard')
+        run: npm install --prefix ../server
       - run: npx playwright install --with-deps chromium
       - run: ${{ matrix.command }}
