@@ -274,7 +274,7 @@
   function scene() {
     const row = Math.max(0, game.p.y / T), fight = !!(boss.fighting() || ex.fighting()), surface = game.state === "title" || game.p.y < 0;
     const danger = [0, .1, .25, .35][stage] + (game.heat > 70 ? .15 : 0) + (game.hull < game.stat("hull") * .35 ? .15 : 0) + (game.hiss.length ? .2 : 0);
-    return { fight, surface, low: !fight && stage >= 2, tension: fight ? 1 : surface ? .15 : Math.min(1, .38 + .4 * row / W.depth + danger) };
+    return { fight, surface, depth: row * W.metresPerTile, low: !fight && stage >= 2, tension: fight ? 1 : surface ? .15 : Math.min(1, .38 + .4 * row / W.depth + danger) };
   }
   function music() {
     if (!ac) return;

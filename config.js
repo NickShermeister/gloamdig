@@ -50,8 +50,9 @@ window.CONFIG = {
     hardnessPerRow: 0.0065
   },
 
-  /* Beats a minute: underground, `tempo` when calm, up to `rush` more as things get tense. The score is in music.js. */
-  music: { volume: 1, surfaceTempo: 112, tempo: 108, rush: 26, fightTempo: 150 },
+  /* Beats a minute: underground, `tempo` when calm, up to `rush` more as things get tense. The score is in music.js.
+     `blend`: metres over which shallow mining music turns into middle, then middle into deep. */
+  music: { volume: 1, surfaceTempo: 112, tempo: 108, rush: 26, fightTempo: 150, blend: [[200, 440], [760, 1040]] },
 
   /* Units burned per second. idle keeps the cooling running while you sit still
      underground; parked at the colony costs nothing. The gauge drops a whole
