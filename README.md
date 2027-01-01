@@ -82,3 +82,7 @@ To practise the boss, run `game.p.x = 800; game.p.y = game.boss.top * 48` in the
 ## Ideas and contributions
 
 [Suggest a feature](https://github.com/NickShermeister/gloamdig/issues/new?template=feature.yml), or see [CONTRIBUTING.md](CONTRIBUTING.md) to send a change yourself.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it, as long as you keep the copyright notice.

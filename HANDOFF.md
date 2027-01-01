@@ -70,7 +70,6 @@ Don't undo these without asking.
 - Is the middle of the game a grind now that cash is rarer? Careful bot runs take 2 to 4 hours. Cheaper third and fourth upgrades would be the first thing to try.
 - Are schematic costs fair? The bot builds few of them, so this is untested by play.
 - Is the alarm too loud, and does the music work? Both were checked by measurement only, never by ear.
-- No licence has been chosen. MIT was suggested.
 - Keyboard only. Touch controls have not been discussed.
 
 ## Testing
