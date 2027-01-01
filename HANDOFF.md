@@ -21,7 +21,7 @@ The owner loves the old Flash-era digging games, and that genre is the inspirati
 
 The [README](README.md#modding) lists what each file holds. Look in `config.js` first. `CONTRIBUTING.md` and `.github/` cover how players suggest features or send changes.
 
-Scripts load in this order: config, art, boss, life, expansion, music, speedrun, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
+Scripts load in this order: config, art, boss, life, expansion, sfx, music, speedrun, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
 
 ## Things worth knowing
 
@@ -63,7 +63,7 @@ Don't undo these without asking.
 - **Saving is manual, on the surface only** (K or the pause menu). He had auto-saving removed. So refreshing returns you to your last save, which also undoes a death since then. Leaving with unsaved progress gives a warning.
 - **Speedruns** don't change the game speed; he decided against speed options. Times are self-reported.
 - **Dirt gets harder to read with depth**, and the Radio upgrade counters it (`murk` and `upgrades.radio` in `config.js`). The lamp lights the area; the radio shows what's buried in it.
-- **Music** should be intense and suspenseful, and builds with depth and danger. An early ambient version was "so chill" and got replaced. The work-crew beat after it was silent because of a bug, so he never heard it; its picks live on in the drums.
+- **Music** should be intense and suspenseful, and builds with depth and danger. He likes the mining part and the urgency of nearly running out of fuel; the surface should be upbeat and the boss fights big and epic. An early ambient version was "so chill" and got replaced. The work-crew beat after it was silent because of a bug, so he never heard it; the owner asked for drill sounds instead of its pickaxes.
 
 ## Open questions
 

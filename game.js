@@ -155,7 +155,7 @@
       const q = game.loose[i];
       if (!here(q)) { q.wait = false; continue; }
       if (q.wait || game.cargo.length >= game.stat("hold")) continue;
-      game.loose.splice(i, 1); game.cargo.push(q.ore); float("+ " + C.ores[q.ore].name, C.ores[q.ore].color); tone(440 + q.ore * 60, .12, "triangle", .18);
+      game.loose.splice(i, 1); game.cargo.push(q.ore); float("+ " + C.ores[q.ore].name, C.ores[q.ore].color); fx("ore", q.ore);
     }
   }
   // What you were carrying waits in the wreck, along with the rescue fee
@@ -247,16 +247,16 @@
   }
 
   /* ---------- sound (synthesised) ---------- */
-  let ac, master, noise, drillGain, wingGain, ventGain, sound = 0; // 0 all on, 1 music off, 2 silent
+  let ac, master, noise, sfx, wingGain, ventGain, sound = 0; // 0 all on, 1 music off, 2 silent
   function audio() {
     if (ac) { ac.resume(); return; }
     try {
-      ac = new AudioContext(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+      ac = new AudioContext(); master = ac.createGain(); master.gain.value = .5; const cap = ac.createDynamicsCompressor(); cap.threshold.value = -8; cap.ratio.value = 12; cap.attack.value = .002; master.connect(cap).connect(ac.destination); // stops loud moments crackling
       const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       noise = b;
       const loop = (f, q) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), gn = ac.createGain(); s.buffer = b; s.loop = true; fl.type = "bandpass"; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = 0; s.connect(fl).connect(gn).connect(master); s.start(); return gn; };
-      drillGain = loop(230, 2); wingGain = loop(620, 3); ventGain = loop(2600, .8);
+      sfx = window.makeSfx(ac, master, b); wingGain = loop(620, 3); ventGain = loop(2600, .8);
     } catch (e) { ac = null; }
   }
   function tone(f, len = .15, type = "triangle", vol = .2, to = f, delay = 0) {
@@ -265,14 +265,12 @@
     v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(v).connect(master); o.start(t); o.stop(t + len);
   }
-  function boom() {
-    if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime;
-    s.buffer = noise; f.type = "lowpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(60, t + .6);
-    v.gain.setValueAtTime(.8, t); v.gain.exponentialRampToValueAtTime(.001, t + .6); s.connect(f).connect(v).connect(master); s.start(); s.stop(t + .6);
-  }
+  const fx = (name, ...args) => { if (sfx) sfx[name](...args); };
+  const boom = size => fx("boom", size);
+  const touchdown = v => { if (v > 160) fx("land", clamp((v - 160) / 600, 0, 1)); };
   const jingle = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.2, "sine", .18, f, i * .14));
   /* ---------- music: written in music.js, steered from here ---------- */
-  let band, mood, score;
+  let band, mood, swell, score;
   function scene() {
     const row = Math.max(0, game.p.y / T), fight = !!(boss.fighting() || ex.fighting()), surface = game.state === "title" || game.p.y < 0;
     const danger = [0, .1, .25, .35][stage] + (game.heat > 70 ? .15 : 0) + (game.hull < game.stat("hull") * .35 ? .15 : 0) + (game.hiss.length ? .2 : 0);
@@ -281,13 +279,14 @@
   function music() {
     if (!ac) return;
     if (!band) {
-      band = ac.createGain(); mood = ac.createBiquadFilter(); const press = ac.createDynamicsCompressor(); band.gain.value = 0; mood.type = "lowpass"; mood.frequency.value = 16000;
-      band.connect(mood).connect(press).connect(master); score = window.makeMusic(ac, band, noise); game.band = band;
+      band = ac.createGain(); mood = ac.createBiquadFilter(); const press = ac.createDynamicsCompressor(); swell = ac.createGain(); band.gain.value = 0; mood.type = "lowpass"; mood.frequency.value = 16000;
+      band.connect(mood).connect(press).connect(swell).connect(master); score = window.makeMusic(ac, band, noise); game.band = band;
     }
     const volume = (C.music || {}).volume ?? 1, quiet = game.state === "panel" ? .6 : [1, 1, .7, .5][stage]; // leaves room for the siren
     band.gain.setTargetAtTime(sound === 0 ? .95 * volume * quiet : 0, ac.currentTime, .15);
     mood.frequency.setTargetAtTime(game.state === "panel" ? 700 : 16000, ac.currentTime, .12); // muffled behind a menu
-    score.run(ac.currentTime + .16, ac.currentTime, scene());
+    const s = scene(); swell.gain.setTargetAtTime(s.fight ? 1.25 : 1, ac.currentTime, .3); // fights are simply louder
+    score.run(ac.currentTime + .16, ac.currentTime, s);
   }
   game.scene = scene;
 
@@ -300,7 +299,7 @@
   function hurt(n, why, opts = {}) {
     if (game.state !== "play") return;
     n = n * tune.damage; if (opts.impact || opts.blast) n *= 1 - absorb(); if (opts.blast && game.venting) n *= 1 - C.gas.deflect; if (n < .5) return;
-    game.hull -= n; game.shake = Math.min(14, 4 + n * .4); float("-" + Math.ceil(n) + " hull", "#ff8d7a"); tone(140, .25, "sawtooth", .2, 50);
+    game.hull -= n; game.shake = Math.min(14, 4 + n * .4); float("-" + Math.ceil(n) + " hull", "#ff8d7a"); fx("hit", Math.min(1, n / 30));
     if (game.hull <= 0) down(why || "Hull breach.");
   }
   const breakLedges = (x, y, r) => { game.ledges = game.ledges.filter(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) > r); };
@@ -422,7 +421,7 @@
         game.setTile(x, y, EMPTY); burst((x + .5) * T, (y + .5) * T, "#c7d0de", it.radius > 1 ? 4 : 7);
       }
       breakLedges(cx, cy, it.radius); life.scare(p.x, p.y, (it.radius + 1) * T); for (let x = cx - it.radius; x <= cx + it.radius; x++) ex.disturb(x, cy - it.radius);
-      boom(); game.shake = 6 + it.radius * 4; ring(p.x, p.y, (it.radius + .5) * T, "#ffd27a"); if (got) float(`+ ${got} ore`, "#ffd27a");
+      boom(.5 + it.radius * .4); game.shake = 6 + it.radius * 4; ring(p.x, p.y, (it.radius + .5) * T, "#ffd27a"); if (got) float(`+ ${got} ore`, "#ffd27a");
     }
     if (it.cool) { game.heat = 0; game.chill = it.cool; float("Cooled", "#7fe3f0"); tone(900, .4, "sine", .2, 300); }
     if (it.pad) { game.pad = { x: Math.floor(p.x / T), y: Math.floor(p.y / T) }; say("Pad planted. Press E on it to go home. The colony Teleporter brings you back."); tone(400, .5, "sine", .2, 1200); }
@@ -509,13 +508,13 @@
       if (p.vy >= 0 && solid(x, b)) {
         const v = p.vy; p.y = b * T - HH; p.vy = 0; p.grounded = true;
         if (v > 160) burst(p.x, p.y + HH, "#d8cfe8", 5, 70);
-        if (v > P.safeLanding && !has("gimbal")) hurt((v - P.safeLanding) * P.landingDamage, "You landed far too hard.", { impact: true });
+        touchdown(v); if (v > P.safeLanding && !has("gimbal")) hurt((v - P.safeLanding) * P.landingDamage, "You landed far too hard.", { impact: true });
       } else if (p.vy < 0 && solid(x, a)) { p.y = (a + 1) * T + HH + .01; p.vy = 0; }
     }
     // ledges hold you from above only; fly up through them, or hold down to drop
     if (!p.grounded && p.vy >= 0 && !keys.d) for (const q of game.ledges) {
       const top = (q.y + 1) * T; if (q.x !== Math.floor(p.x / T) || feet > top + .5 || p.y + HH < top) continue;
-      const v = p.vy; p.y = top - HH; p.vy = 0; p.grounded = true; if (v > P.safeLanding && !has("gimbal")) hurt((v - P.safeLanding) * P.landingDamage, "You landed far too hard.", { impact: true }); break;
+      const v = p.vy; p.y = top - HH; p.vy = 0; p.grounded = true; touchdown(v); if (v > P.safeLanding && !has("gimbal")) hurt((v - P.safeLanding) * P.landingDamage, "You landed far too hard.", { impact: true }); break;
     }
   }
   let lastClunk = 0;
@@ -524,7 +523,7 @@
     if (padFloor(tx, ty)) { if (game.time - lastClunk > .6) { lastClunk = game.time; say("The teleport pad is anchored here. Dig beside it."); } return; }
     const v = game.tile(tx, ty), p = game.p;
     if (!diggable(v)) {
-      if (game.time - lastClunk > .6) { lastClunk = game.time; tone(190, .08, "square", .08); if (v === BOULDER) say("Solid boulder. Go around, or use a blast charge."); else if (ty === 0) say("Landing pad. Drill in the open ground between the buildings."); }
+      if (game.time - lastClunk > .6) { lastClunk = game.time; fx("clank"); if (v === BOULDER) say("Solid boulder. Go around, or use a blast charge."); else if (ty === 0) say("Landing pad. Drill in the open ground between the buildings."); }
       return;
     }
     p.dig = { tx, ty, dx, dy, t: 0, time: P.digTime * (1 + ty * P.hardnessPerRow) * (v === WALL ? 1.6 : 1) / (game.stat("drill") * tune.drillSpeed), x0: p.x, y0: p.y, x1: (tx + .5) * T, y1: (ty + 1) * T - HH };
@@ -540,13 +539,14 @@
       float("+ " + money(t.value), "#ffd27a"); say(`${t.name}! Worth ${money(t.value)}, paid straight to your account.`);
     } else if (v >= ORE) {
       kind = "ore"; ore = C.ores[v - ORE];
-      if (game.cargo.length < game.stat("hold")) { game.cargo.push(v - ORE); float("+ " + ore.name, ore.color); burst(cx, cy, ore.color, 9); tone(440 + (v - ORE) * 60, .16, "triangle", .2, 800 + (v - ORE) * 60); }
+      if (game.cargo.length < game.stat("hold")) { game.cargo.push(v - ORE); float("+ " + ore.name, ore.color); burst(cx, cy, ore.color, 9); fx("ore", v - ORE); }
       else { // left loose in the tunnel until you make room
         game.loose.push({ x, y, ore: v - ORE, wait: false }); tone(200, .12, "square", .08); const low = cheapest();
         float(ore.name + " left loose", "#ff8d7a"); say(C.ores[low].value < ore.value ? `Bay full. Press X to swap out ${C.ores[low].name} for ${ore.name}.` : `Bay full. Everything aboard is worth at least as much as this ${ore.name}.`);
       }
     } else if (v === GAS) { kind = "gas"; gasBlast(x, y); }
-    else if (v === BRINE) { kind = "brine"; burst(cx, cy, "#beff46", 24, 200); hurt(5 + y / 28, "Acid ate through the hull."); }
+    else if (v === BRINE) { kind = "brine"; fx("sizzle"); burst(cx, cy, "#beff46", 24, 200); hurt(5 + y / 28, "Acid ate through the hull."); }
+    if (kind === "soil") fx("crumble");
     if (game.state === "play") { ex.disturb(x, y); if (kind === "soil" || kind === "ore") maybeErupt(x, y); }
     call("onDig", { kind, x, y, ore });
   }
@@ -822,7 +822,7 @@
     } else game.time += dt;
     run.tick();
     music();
-    if (ac) { drillGain.gain.setTargetAtTime(game.state === "play" && game.p.dig ? .5 : 0, ac.currentTime, .03); ventGain.gain.setTargetAtTime(game.state === "play" && game.venting ? .22 : 0, ac.currentTime, .04); wingGain.gain.setTargetAtTime(game.state === "play" && game.p.flying ? .16 : 0, ac.currentTime, .05); }
+    if (ac) { const d = game.p.dig, metal = boss.fighting() && boss.drilled; fx("drill", game.state === "play" && !!(d || metal), d ? d.t / d.time : 1, d ? clamp(d.ty / W.depth, 0, 1) : 1, metal); ventGain.gain.setTargetAtTime(game.state === "play" && game.venting ? .22 : 0, ac.currentTime, .04); wingGain.gain.setTargetAtTime(game.state === "play" && game.p.flying ? .16 : 0, ac.currentTime, .05); }
     draw(dt); if (game.state === "play") fuelGauge(); if ((hudT += dt) > .08 && game.state !== "title") { hudT = 0; hud(); }
     requestAnimationFrame(frame);
   }
