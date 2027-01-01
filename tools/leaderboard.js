@@ -30,7 +30,7 @@ const list = (q = '') => req('/times?goal=core&edition=base&world=GLOAM&version=
 
   // the real game, pointed at this server
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 860 } }), errors = []; p.on('pageerror', e => errors.push(e.stack));
-  await p.route('**/config.js', f => f.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8').replace('leaderboard: ""', `leaderboard: "${API}/"`) }));
+  await p.route('**/config.js', f => f.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8').replace(/leaderboard: ".*"/, `leaderboard: "${API}/"`) }));
   const url = 'file://' + ROOT + '/index.html?world=GLOAM&goal=core&edition=full', w = n => p.waitForTimeout(n);
   await p.goto(url); await p.waitForFunction(() => document.querySelector('#runboard').textContent.includes('Be the first'), null, { timeout: 8000 }); ok('title shows an empty board', true);
   await p.click('#rungo'); await w(300);

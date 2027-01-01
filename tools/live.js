@@ -35,6 +35,10 @@ async function stale() { // files that are missing or differ from this copy
       await p.reload(); await p.click(go, { timeout: 15000 });
       ok(`${ed}: save survives a refresh`, await p.evaluate(() => game.coins === 777));
     } catch (e) { ok(`${ed}: plays`, false, e.message); }
+    try { // reads only, so it never adds a time
+      await p.goto(`${URL_}?world=GLOAM&goal=core&edition=${ed}`); await p.waitForFunction(() => document.querySelector('#runboard td') || document.querySelector('#runboard').textContent.includes('Be the first'), null, { timeout: 15000 });
+      ok(`${ed}: leaderboard answers`, true);
+    } catch (e) { ok(`${ed}: leaderboard answers`, false, await p.textContent('#runboard').catch(() => e.message)); }
     ok(`${ed}: no page errors`, !errors.length, errors.join('; '));
   }
   await b.close(); console.log('failures', bad); process.exit(bad ? 1 : 0);

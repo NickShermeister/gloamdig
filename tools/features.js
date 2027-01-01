@@ -4,6 +4,8 @@ const path = require('path'), os = require('os'), ROOT = path.join(__dirname, '.
 (async()=>{const S=TMP,b=await chromium.launch(),ctx=await b.newContext({viewport:{width:1280,height:760}}),p=await ctx.newPage(),e=[];p.on('pageerror',x=>e.push(x.stack));p.on('console',m=>m.type()==='error'&&e.push(m.text()));
 const U='file://'+ROOT+'index.html',ev=(f,a)=>p.evaluate(f,a),w=n=>p.waitForTimeout(n),shot=n=>p.screenshot({path:S+n+'.png'});let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x)};
 const at=(x,y,o={})=>ev(([x,y,o])=>{game.p.dig=null;game.p.vx=game.p.vy=0;for(let j=-1;j<=(o.r||0);j++)for(let i=-(o.w||1);i<=(o.w||1);i++)game.setTile(x+i,y+j,j===0&&(i===0||o.open)?0:1);game.setTile(x,y+1,1);game.p.x=(x+.5)*48;game.p.y=(y+1)*48-17;game.hiss=[];game.life.list=[]},[x,y,o]);
+// the real leaderboard stays out of this; leaderboard.js covers it
+await ctx.route('**/config.js',f=>f.fulfill({contentType:'text/javascript',body:fs.readFileSync(ROOT+'config.js','utf8').replace(/leaderboard: ".*"/,'leaderboard: ""')}));
 await p.goto(U);await w(300);await shot('d1');
 ok('suggest link opens the feature form',await ev(()=>{const a=document.querySelector('#title a');return a.target==='_blank'&&a.href.endsWith('/issues/new?template=feature.yml')})&&fs.existsSync(ROOT+'.github/ISSUE_TEMPLATE/feature.yml'));
 // BASE

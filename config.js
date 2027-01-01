@@ -230,9 +230,8 @@ window.CONFIG = {
 
   colors: { hull: "#e9eef5", trim: "#2f7f9e", ring: "#8a97ad", flame: "#7fe3f0", lamp: "#ffd27a" },
 
-  /* Address of the speedrun leaderboard (the server folder), such as
-     "https://gloamdig-leaderboard.example.workers.dev". Empty turns it off. */
-  leaderboard: "",
+  /* Address of the speedrun leaderboard (the server folder). Empty turns it off. */
+  leaderboard: "https://gloamdig-leaderboard.gloamdig.workers.dev",
 
   /* Optional code hooks. `game` is the live game, also at window.game.
      Example: onDig(game, tile) { if (tile.kind === "ore") game.coins += 1; } */

@@ -37,10 +37,10 @@ Scripts load in this order: config, art, boss, life, expansion, speedrun, game. 
 
 ## Leaderboard
 
-`server/` is a Cloudflare Worker with one small SQLite database (a Durable Object). `leaderboard` in `config.js` holds its address; empty hides every trace of it in the game. Cloudflare builds it from this repo, so **pushing to `main` can update the server too**.
+`server/` is a Cloudflare Worker with one small SQLite database (a Durable Object). `leaderboard` in `config.js` holds its address; empty hides every trace of it in the game. It is live at https://gloamdig-leaderboard.gloamdig.workers.dev. Pushing to `main` does **not** update it.
 
-- Setup in Cloudflare: import the repo as a Worker named `gloamdig-leaderboard`, root directory `server`, deploy command `npx wrangler deploy`, builds for other branches off. Then add a secret called `ADMIN_KEY`.
-- Entries are deleted at `/admin` on the server's address, using that secret. Never put it in the repo.
+- To update it: `npm install`, then `npx wrangler deploy` in `server/`, with the owner's go-ahead. In a Claude cloud session, set `CLOUDFLARE_API_TOKEN` to any placeholder; the network adds the real one.
+- Entries are deleted at `/admin` on the server's address, using a secret called `ADMIN_KEY` that the owner sets in Cloudflare. Never put it in the repo.
 - Times can be faked, since the game runs on the player's computer. The server only refuses impossible ones and floods.
 - Changing the table or class name in `worker.js` or `wrangler.jsonc` can lose saved times.
 
