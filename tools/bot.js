@@ -11,7 +11,7 @@ window.runBot = (opt) => {
   const press = o => { for (const k of "lrudq") keys[k] = !!o[k]; };
   const tick = o => { press(o); X.step(dt); time += dt; G.parts.length = G.floats.length = G.rings.length = 0; if (G.heat > heatMax) heatMax = G.heat; };
   const idx = (x, y) => (y + 1) * w + x;
-  const reveal = () => { const r = Math.max(ty() < 8 ? 7 : 0, G.stat("lamp") * C.tuning.lamp * .85 / T), cx = tx(), cy = ty(), R = Math.ceil(r); for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) if (x >= 0 && x < w && y >= 0 && y < D && (x - cx) ** 2 + (y - cy) ** 2 <= r * r) seen[idx(x, y)] = 1; };
+  const reveal = () => { const r = Math.max(ty() < 8 ? 7 : 0, G.stat("lamp") * C.tuning.lamp * .85 / T), cx = tx(), cy = ty(), R = Math.ceil(r); for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) if (x >= 0 && x < w && y >= 0 && y < D && (x - cx) ** 2 + (y - cy) ** 2 <= r * r && G.clarity(x, y) > .4) seen[idx(x, y)] = 1; };
   const known = (x, y) => { const v = at(x, y); if (G.pad && x === G.pad.x && y === G.pad.y + 1 && v < 10) return 5; if (hollow(v) || v === 5) return v; if (!seen[idx(x, y)]) return 1; if (v === 4 && ART.hash(x, y, 77) > opt.gasEye) return 1; return v; };
   const digT = y => C.physics.digTime * (1 + y * C.physics.hardnessPerRow) / G.stat("drill") + .08;
   // Dijkstra
@@ -66,7 +66,7 @@ window.runBot = (opt) => {
   }
   const btn = i => { const q = document.querySelectorAll("#pfoot button")[i]; if (q && !q.disabled) q.click(); };
   const value = i => C.ores[i].value;
-  const wt = { drill: 1, tank: 1, hold: 1.05, hull: 1.3, thrusters: 1.35, lamp: 1.6, air: 1.7 };
+  const wt = { drill: 1, tank: 1, hold: 1.05, hull: 1.3, thrusters: 1.35, lamp: 1.6, radio: 1.65, air: 1.7 };
   function shop() {
     if (opt.full && G.job) { visit("assay"); const q = document.querySelector('[data-k=give]'); if (q && !q.disabled) q.click(); X.closePanel(); if (!G.job) st.jobs++; }
     if (opt.full && G.cargo.length > 3) { visit("refinery"); for (let k = 0; k < 30; k++) { const q = [...document.querySelectorAll('[data-k^="mix"]')].reverse().find(q => !q.disabled); if (!q) break; q.click(); st.mix = (st.mix || 0) + 1; } for (const k of ["starbit", "jacket", "optics", "props"]) { const q = document.querySelector(`[data-k="make:${k}"]`); if (q && !q.disabled && (k !== "props" || G.items.prop < 4)) { q.click(); st.craft = (st.craft || 0) + 1; } } for (const k of Object.keys(G.alloys)) { let q; while (G.alloys[k] > (C.expansion.recipes.starbit.from[k] && !G.gear.includes("starbit") || k === "cryo" && !G.gear.includes("jacket") ? 1 : 0) && (q = document.querySelector(`[data-k="sell:${k}"]`))) q.click(); } X.closePanel(); }

@@ -212,9 +212,17 @@ window.CONFIG = {
                names: ["Sample tray","Ore bin","Double bin","Hopper","Freight bay","Bulk bay"] },
     lamp:    { label: "Headlamp", blurb: "See further in the dark",    costs: [0,100,400,1800,8000,28000],  values: [165,215,270,330,400,500],
                names: ["Helmet lamp","Halogen","Arc lamp","Floodlight","Lidar flood","Full spectrum"] },
+    /* metres of dirt you can read clearly; see murk below */
+    radio:   { label: "Radio",   blurb: "Shows what's buried in the dirt around you", costs: [0,60,250,1000,4500,16000], values: [4,6,9,12,16,22],
+               names: ["Crystal set","Valve radio","Echo sounder","Ground radar","Deep radar","Mantle array"] },
     air:     { label: "Air system",  blurb: "Cools you, deflects blasts",  costs: [0,150,600,3000,10000,36000],  values: [20,35,55,80,110,150],
                names: ["Hand pump","Compressor","Twin scrubber","Cryo loop","Vortex chiller","Storm core"] }
   },
+
+  /* Dirt gets harder to read the deeper it is. From row `from` down, whatever is buried
+     past the radio's range fades out over `blur` metres. By row `full` only 1 - `max` of
+     it still shows. max: 0 turns this off. */
+  murk: { from: 15, full: 400, max: 0.94, blur: 5 },
 
   items: {
     patch:  { label: "Hull patch",   key: "1", price: 60,  heal: 30,  blurb: "Restores 30 hull on the spot" },

@@ -69,6 +69,7 @@ Some quick changes to try in `config.js`:
 | Gentler caves | `life.nests: 0.05` |
 | More cash finds | raise `count` in `treasures` |
 | Steadier roofs | `expansion.caveIn.span: 7` |
+| Clearer dirt | `murk.max: 0.5`, or `0` for no fading |
 | Lighter loads | `load.liftLoss: 0`, `load.extraFuel: 0` |
 | Easier boss | `boss.health: 400` |
 | Relaxed mode | `tuning.fuelUse: 0.5`, `tuning.damage: 0` |

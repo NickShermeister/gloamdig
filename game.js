@@ -45,6 +45,13 @@
   const searched = q => q.id ? knows(q.id) : !!q.done;
   const items = () => Object.entries(C.items).filter(([, it]) => game.full || !it.expansion);
   const lampReach = () => game.stat("lamp") * tune.lamp * (game.lampOff ? .3 : 1);
+  // How well you can make out what's buried at a tile: 1 is plain, 0 is just dirt
+  const clarity = (x, y) => {
+    const M = C.murk, murk = clamp((y - M.from) / (M.full - M.from), 0, 1) * M.max; if (murk <= 0) return 1;
+    const away = Math.hypot((x + .5) * T - game.p.x, (y + .5) * T - game.p.y) / T * W.metresPerTile, q = clamp((away - game.stat("radio")) / M.blur, 0, 1);
+    return 1 - murk * q * q * (3 - 2 * q);
+  };
+  game.clarity = clarity;
   const coreRow = i => Math.min(W.depth - 20, W.coreRows[i]);
   const absorb = () => { const a = C.upgrades.hull.absorb || [0]; return a[Math.min(game.up.hull || 0, a.length - 1)]; };
   const ring = (x, y, max, color) => game.rings.push({ x, y, max, color, life: .45 });
@@ -731,6 +738,7 @@
       if (hollow(v)) { if (v === CAVE && h > .45 && solid(x, y + 1)) A.crystal(g, X + 24, Y + T + 1, 10 + h * 22, h > .72 ? "#7fe3f0" : "#b79cf0", t); else if (!game.full && v === EMPTY && y > 0 && x % 3 === 0 && solid(x, y + 1) && solid(x, y - 1)) A.strut(g, X, Y); continue; }
       if (digging) { g.save(); g.beginPath(); if (d.dy) g.rect(X, p.y + HH, T + 1, T * 2); else if (d.dx > 0) g.rect(p.x + HW, Y, T * 2, T + 1); else g.rect(p.x - HW - T * 2, Y, T * 2, T + 1); g.clip(); }
       g.drawImage(tex.solid, X, Y, T + .6, T + .6);
+      if (v !== WALL && v !== FOUND && v !== SOIL && game.state !== "title" && !(v === GAS && game.hiss.some(q => q.x === x && q.y === y))) g.globalAlpha = clarity(x, y); // a rupturing pocket always shows
       if (v >= CORE) A.core(g, X, Y, t);
       else if (v >= TREASURE) A.treasure(g, X, Y, (C.treasures[v - TREASURE] || {}).look, t);
       else if (v === WALL) A.ruinWall(g, X, Y, h);
@@ -742,7 +750,7 @@
         A.gas(g, X, Y, h ? t * 6 : t);
       }
       else if (v === FOUND) { g.fillStyle = "#3a465c"; g.fillRect(X, Y, T + .6, T); g.fillStyle = "#66748d"; g.fillRect(X + 2, Y + 2, 21, 20); g.fillRect(X + 25, Y + 2, 21, 20); g.fillRect(X + 2, Y + 25, 44, 20); }
-      if (digging) g.restore();
+      g.globalAlpha = 1; if (digging) g.restore();
       // rims where the ground meets open space
       if (y === 0) { g.fillStyle = "#a9b8cc"; g.fillRect(X, Y - 2, T + .6, 6); }
       else if (hollow(game.tile(x, y - 1))) { g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(X, Y, T + .6, 3); }
@@ -780,7 +788,7 @@
     }
     if (game.state !== "title" && p.y > 0) {
       life.glow(g, t); const far = game.stat("lamp") * tune.lamp * 1.5;
-      for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(W.width, x1); x++) { const v = game.tile(x, y); if (v >= TREASURE && v < CORE && Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) < far) A.glint(g, x * T, y * T, t); }
+      for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(W.width, x1); x++) { const v = game.tile(x, y); if (v >= TREASURE && v < CORE && Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) < far) { g.globalAlpha = clarity(x, y); A.glint(g, x * T, y * T, t); } } g.globalAlpha = 1;
     }
     if (stage > 1 && game.state === "play") { // red closing in, in time with the klaxon
       const beat = still ? .7 : .5 + .5 * Math.sin(t * (stage === 3 ? 8 : 4.2)), e = g.createRadialGradient(cam.x + cam.w / 2, cam.y + cam.h / 2, cam.h * (stage === 3 ? .22 : .36), cam.x + cam.w / 2, cam.y + cam.h / 2, cam.w * .62);

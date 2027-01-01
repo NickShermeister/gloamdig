@@ -62,6 +62,7 @@ Don't undo these without asking.
 - **Movement** has some glide after letting go. **Rock layers** fade gradually.
 - **Saving is manual, on the surface only** (K or the pause menu). He had auto-saving removed. So refreshing returns you to your last save, which also undoes a death since then. Leaving with unsaved progress gives a warning.
 - **Speedruns** don't change the game speed; he decided against speed options. Times are self-reported.
+- **Dirt gets harder to read with depth**, and the Radio upgrade counters it (`murk` and `upgrades.radio` in `config.js`). The lamp lights the area; the radio shows what's buried in it.
 - **Music** is a work-crew beat. The first, ambient version was "so chill" and got replaced.
 
 ## Open questions
