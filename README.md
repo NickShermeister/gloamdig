@@ -47,7 +47,8 @@ Edit a file in any text editor, save, refresh. If you changed how the world is l
 | --- | --- |
 | `config.js` | Nearly every number, with comments: ores, prices, upgrades, fuel, hazards, world size |
 | `art.js` | All drawing, done in code |
-| `game.js` | World generation, rules, controls, shops, saving, sound and music |
+| `game.js` | World generation, rules, controls, shops, saving, sound effects |
+| `music.js` | The score |
 | `life.js` | Cave creatures |
 | `boss.js` | The final boss |
 | `expansion.js` | Fault Lines |

@@ -19,7 +19,8 @@ window.makeSpeedrun = (game, api) => {
   // For things rolled again and again, such as contracts: the nth one is the same for everyone
   run.nth = (what, fn) => { const r = game.run; if (!r) return fn(); r.rolls[what] = (r.rolls[what] || 0) + 1; return run.seeded(`${what}/${r.rolls[what]}`, fn); };
   // Times compare only if the map and the numbers in config.js match. This sums both up.
-  const fingerprint = (grid = game.grid) => { let h = digest(JSON.stringify({ ...C, leaderboard: undefined })); for (const v of grid) h = mix(h, v); return (h >>> 0).toString(36).toUpperCase().slice(-5).padStart(5, "0"); };
+  // Settings that can't affect a time are left out. Music is pinned to what it was when boards began.
+  const fingerprint = (grid = game.grid) => { let h = digest(JSON.stringify({ ...C, leaderboard: undefined, music: { volume: 1, tempo: 104, fightTempo: 132 } })); for (const v of grid) h = mix(h, v); return (h >>> 0).toString(36).toUpperCase().slice(-5).padStart(5, "0"); };
   const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), v => v.toString(16).padStart(2, "0")).join("");
   const cleanCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
 

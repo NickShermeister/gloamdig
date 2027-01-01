@@ -21,7 +21,7 @@ The owner loves the old Flash-era digging games, and that genre is the inspirati
 
 The [README](README.md#modding) lists what each file holds. Look in `config.js` first. `CONTRIBUTING.md` and `.github/` cover how players suggest features or send changes.
 
-Scripts load in this order: config, art, boss, life, expansion, speedrun, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
+Scripts load in this order: config, art, boss, life, expansion, music, speedrun, game. They are classic scripts, not modules, so the game works from `file://`. Keep it that way.
 
 ## Things worth knowing
 
@@ -63,13 +63,13 @@ Don't undo these without asking.
 - **Saving is manual, on the surface only** (K or the pause menu). He had auto-saving removed. So refreshing returns you to your last save, which also undoes a death since then. Leaving with unsaved progress gives a warning.
 - **Speedruns** don't change the game speed; he decided against speed options. Times are self-reported.
 - **Dirt gets harder to read with depth**, and the Radio upgrade counters it (`murk` and `upgrades.radio` in `config.js`). The lamp lights the area; the radio shows what's buried in it.
-- **Music** is a work-crew beat. The first, ambient version was "so chill" and got replaced.
+- **Music** should be intense and suspenseful, and builds with depth and danger. An early ambient version was "so chill" and got replaced. The work-crew beat after it was silent because of a bug, so he never heard it; its picks live on in the drums.
 
 ## Open questions
 
 - Is the middle of the game a grind now that cash is rarer? Careful bot runs take 2 to 4 hours. Cheaper third and fourth upgrades would be the first thing to try.
 - Are schematic costs fair? The bot builds few of them, so this is untested by play.
-- Is the alarm too loud, and does the music work? Both were checked by measurement only, never by ear.
+- Is the alarm too loud, and is the music any good? Both were checked by measurement only, never by ear.
 - Keyboard only. Touch controls have not been discussed.
 
 ## Testing

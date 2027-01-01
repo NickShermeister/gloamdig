@@ -271,56 +271,25 @@
     v.gain.setValueAtTime(.8, t); v.gain.exponentialRampToValueAtTime(.001, t + .6); s.connect(f).connect(v).connect(master); s.start(); s.stop(t + .6);
   }
   const jingle = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.2, "sine", .18, f, i * .14));
-  /* ---------- music: a work crew that never clocks off ----------
-     Boots on 1 and 3, pickaxes on 2 and 4, cart rattle between, a low riff and
-     a plucked lead. Riffs are made up as it goes and repeat A A B A. */
-  let band, beat = 0, nextBeat = 0, riffs = null, mode = "";
-  const MINOR = [0, 3, 5, 7, 10, 12, 15, 17];
-  function hit(freq, to, len, vol, type, at) {
-    const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(freq, at); o.frequency.exponentialRampToValueAtTime(to, at + len);
-    v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(v).connect(band); o.start(at); o.stop(at + len + .02);
-  }
-  function rattle(freq, len, vol, at) {
-    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); n.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.4;
-    v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(f).connect(v).connect(band); n.start(at, Math.random() * .8, len + .02);
-  }
-  function pluck(freq, len, vol, at, bright) {
-    const o = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createGain(); o.type = "sawtooth"; o.frequency.value = freq; f.type = "lowpass"; f.Q.value = 3;
-    f.frequency.setValueAtTime(bright, at); f.frequency.exponentialRampToValueAtTime(260, at + len); v.gain.setValueAtTime(.001, at); v.gain.linearRampToValueAtTime(vol, at + .006); v.gain.exponentialRampToValueAtTime(.001, at + len);
-    o.connect(f).connect(v).connect(band); o.start(at); o.stop(at + len + .02);
-  }
-  const boots = (at, vol = 1) => { hit(118, 42, .2, .5 * vol, "sine", at); rattle(170, .09, .35 * vol, at); };
-  const pick = (at, vol = 1) => { hit(1830, 1790, .22, .055 * vol, "triangle", at); hit(2710, 2680, .13, .035 * vol, "square", at); hit(4120, 4080, .07, .025 * vol, "triangle", at); rattle(3600, .05, .28 * vol, at); };
-  function writeRiffs() { // two bars of bass and lead for A, and again for B
-    const R = Math.random, make = () => {
-      const bass = Array(32).fill(null), lead = Array(32).fill(null); let k = 2 + (R() * 3 | 0);
-      for (let i = 0; i < 32; i += 2) {
-        const strong = i % 8 === 0; if (strong || R() < .42) bass[i] = strong ? 0 : [0, 0, -2, 3, 5][R() * 5 | 0];
-        if (R() < (i % 4 === 2 ? .8 : .45)) { k = clamp(k + [-2, -1, -1, 1, 1, 2][R() * 6 | 0], 0, 7); lead[i] = MINOR[k]; if (R() < .22) lead[i + 1] = MINOR[clamp(k + 1, 0, 7)]; }
-      }
-      lead[28] = 0; lead[29] = lead[30] = lead[31] = null; return { bass, lead };
-    };
-    return [make(), make()];
+  /* ---------- music: written in music.js, steered from here ---------- */
+  let band, mood, score;
+  function scene() {
+    const row = Math.max(0, game.p.y / T), fight = !!(boss.fighting() || ex.fighting()), surface = game.state === "title" || game.p.y < 0;
+    const danger = [0, .1, .25, .35][stage] + (game.heat > 70 ? .15 : 0) + (game.hull < game.stat("hull") * .35 ? .15 : 0) + (game.hiss.length ? .2 : 0);
+    return { fight, surface, low: !fight && stage >= 2, tension: fight ? 1 : surface ? .15 : Math.min(1, .38 + .4 * row / W.depth + danger) };
   }
   function music() {
     if (!ac) return;
-    const M = C.music || {}, fight = boss.fighting() || ex.fighting(), row = game.p.y / T, now = fight ? "fight" : game.state === "title" || row < 0 ? "surface" : row > W.depth * .5 ? "deep" : "mine";
-    if (!band) { band = ac.createGain(); band.gain.value = 0; band.connect(master); }
-    const quiet = game.state === "panel" ? .45 : [1, 1, .55, .2][stage]; // the band drops out as the tank empties band.gain.setTargetAtTime(sound === 0 ? .62 * (M.volume ?? 1) * quiet : 0, ac.currentTime, .15);
-    if (now !== mode) { if (now === "fight" || mode === "fight" || !riffs) riffs = writeRiffs(); mode = now; }
-    if (nextBeat < ac.currentTime - .2) nextBeat = ac.currentTime + .05; // tab was asleep
-    while (nextBeat < ac.currentTime + .16) {
-      const len = 60 / ((fight ? M.fightTempo : M.tempo) || 104) / 4, at = nextBeat + (beat % 2 ? len * .22 : 0), i = beat % 16, bar = Math.floor(beat / 16), part = riffs[[0, 0, 1, 0][Math.floor(bar / 2) % 4]], n = beat % 32;
-      const root = (now === "surface" ? 98 : now === "deep" ? 73.4 : 82.4) * 2 ** ([0, 0, 5, 0, 0, 0, 3, -2][bar % 8] / 12), up = s => root * 2 ** (s / 12);
-      if (i === 0 || i === 8) boots(at); if (i === 10 && bar % 2) boots(at, .55); if (fight && i % 4 === 2) boots(at, .6);
-      if (i === 4 || i === 12) pick(at); if (i === 15 && bar % 4 === 3) pick(at, .6); if (now === "deep" && i === 4) pick(at + len * 3, .3);
-      if (i % 2 === 0) rattle(i % 4 ? 5200 : 2400, .045, i % 4 ? .12 : .07, at); if (fight || bar % 4 === 3 && i > 11) rattle(6100, .03, .08, at);
-      if (part.bass[n] !== null) { pluck(up(part.bass[n]), len * 2.6, .3, at, 620); hit(up(part.bass[n]), up(part.bass[n]), len * 2.2, .16, "triangle", at); }
-      if (part.lead[n] !== null && (now !== "deep" || bar % 4 < 2)) pluck(up(part.lead[n]) * (now === "deep" ? 2 : 4) / (now === "surface" ? 1 : 1), len * 2.4, .1, at, 2600);
-      if (now !== "surface" && bar % 4 === 1 && i === 8) [0, 7].forEach(s => hit(up(s) * 2, up(s) * 1.96, len * 6, .05, "sawtooth", at)); // the crew grunts along
-      beat++; nextBeat += len; if (beat % 256 === 0) riffs = writeRiffs();
+    if (!band) {
+      band = ac.createGain(); mood = ac.createBiquadFilter(); const press = ac.createDynamicsCompressor(); band.gain.value = 0; mood.type = "lowpass"; mood.frequency.value = 16000;
+      band.connect(mood).connect(press).connect(master); score = window.makeMusic(ac, band, noise); game.band = band;
     }
+    const volume = (C.music || {}).volume ?? 1, quiet = game.state === "panel" ? .6 : [1, 1, .7, .5][stage]; // leaves room for the siren
+    band.gain.setTargetAtTime(sound === 0 ? .95 * volume * quiet : 0, ac.currentTime, .15);
+    mood.frequency.setTargetAtTime(game.state === "panel" ? 700 : 16000, ac.currentTime, .12); // muffled behind a menu
+    score.run(ac.currentTime + .16, ac.currentTime, scene());
   }
+  game.scene = scene;
 
   /* ---------- effects ---------- */
   function burst(x, y, color, n = 10, sp = 150) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, s = Math.random() * sp; game.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: .4 + Math.random() * .5, color, r: 1.5 + Math.random() * 3 }); } }

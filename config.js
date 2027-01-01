@@ -50,8 +50,8 @@ window.CONFIG = {
     hardnessPerRow: 0.0065
   },
 
-  /* tempo in beats a minute. Everything is synthesised in game.js under "music". */
-  music: { volume: 1, tempo: 104, fightTempo: 132 },
+  /* Beats a minute: `tempo` when calm, up to `rush` more as things get tense. The score is in music.js. */
+  music: { volume: 1, tempo: 108, rush: 26, fightTempo: 150 },
 
   /* Units burned per second. idle keeps the cooling running while you sit still
      underground; parked at the colony costs nothing. The gauge drops a whole
